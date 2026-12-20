@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2230">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>THE ENIK'S</title>
+<meta name="claude:search" content="THE ENIK'S is a cooperative side-scrolling multiplayer browser game for up to five friends. Each player picks one of five puppies, collects six unique ingredients across snowy mountain levels, cooks YAL in a bowl, eats it together and pushes the barrier as a pack. It has a lobby with character select and ready lock-in, enemies to bite, reviving downed teammates, touch controls for phones in landscape, and online rooms shared by link.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f4efe4;--paper2:#e9e0cd;--ink:#3a2a1d;--soft:#7a6450;--red:#b8322a;--green:#5f8f3e;--gold:#e0a43a;--line:#cdbb9c;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;height:100dvh;background:#1b2230;color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--paper);font-weight:600;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.alt{background:var(--paper2);color:var(--ink)}
+button.red{background:var(--red)}
+button.green{background:var(--green)}
+input{font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:#fffaf0;color:var(--ink);width:100%;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#game{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
+.screen{position:fixed;inset:0;height:100dvh;overflow:auto;background:var(--paper);display:none;touch-action:pan-y;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.screen.on{display:block}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:clamp(40px,7vw,72px);line-height:1;margin:6px 0 4px;font-weight:700;color:var(--ink)}
+h1 span{color:var(--red)}
+h2{font-size:22px;margin:0 0 8px;line-height:1.15}
+.sub{color:var(--soft);margin:0 0 14px;max-width:62ch}
+.hero{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:end;margin:8px 0 14px;border-bottom:3px solid var(--line);padding-bottom:8px}
+.hero img{width:100%;height:auto;max-height:140px;object-fit:contain}
+.tag{display:inline-block;background:#fbf3df;border:1.5px solid #b49a74;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}
+.panel{background:#fffaf0;border:2px solid var(--line);border-radius:18px;padding:14px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.mode p{margin:4px 0 10px;color:var(--soft);font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 140px;width:auto}
+.err{color:var(--red);font-weight:500;min-height:1.4em;margin:8px 0 0}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.levels figure{margin:0}.levels img{width:100%;border-radius:8px;display:block;aspect-ratio:16/9;object-fit:cover}
+.levels figcaption{font-size:12px;line-height:1.25;color:var(--soft);margin-top:4px}.levels b{color:var(--ink);display:block}
+@media(max-width:760px){.levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+.card{position:relative;background:#fffaf0;border:3px solid var(--line);border-radius:16px;padding:10px 6px 8px;text-align:center;cursor:pointer;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;transition:transform .12s}
+.card:hover{transform:translateY(-2px)}
+.card img{width:100%;height:100px;object-fit:contain}
+.card .breed{font-size:12px;color:var(--soft);line-height:1.2}
+.card.mine{border-color:var(--green);background:#f1f7e8}
+.card.taken{cursor:not-allowed;opacity:.55}.card.taken.locked{opacity:1}
+.card .who{position:absolute;top:6px;left:6px;right:6px;font-size:12px;font-weight:600;background:var(--ink);color:var(--paper);border-radius:8px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .who.ok{background:var(--green)}
+.lobbygrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px) and (orientation:portrait){.lobbygrid{grid-template-columns:minmax(0,1fr)}.chars{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:10px;padding:4px 10px;min-height:44px}
+.plist img{width:34px;height:34px;object-fit:contain}
+.plist .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--paper2);color:var(--soft);white-space:nowrap}
+.pill.ok{background:var(--green);color:#fff}
+.code{font-size:28px;font-weight:700;letter-spacing:4px;color:var(--red)}
+.link{font-size:13px;word-break:break-all;color:var(--soft);background:var(--paper);border-radius:8px;padding:6px 8px;margin:6px 0;-webkit-user-select:text;user-select:text}
+.count{font-size:20px;font-weight:700;color:var(--green);min-height:1.5em;margin-top:6px}
+.recipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.recipe div{display:flex;align-items:center;gap:6px;font-size:14px}.recipe img{width:28px;height:28px}
+.toggle{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}
+.toggle input{width:22px;height:22px;min-height:0}
+.keys{font-size:14px;color:var(--soft);margin:8px 0 0}
+.keys kbd{font:inherit;font-weight:600;background:var(--paper2);border-radius:6px;padding:0 6px;color:var(--ink)}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;display:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#hud.on{display:block}
+.box{position:absolute;background:rgba(251,245,232,.93);border:2px solid #b49a74;border-radius:14px;padding:6px 10px;pointer-events:auto;box-shadow:0 3px 0 rgba(30,20,12,.3)}
+#top{top:calc(8px + var(--st));left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap;max-width:46vw;overflow:hidden}
+#top .gate{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#top .time{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}#top .time:empty{display:none}
+#top .time.low{color:var(--red)}
+#top .buff{font-size:13px;color:#b07a10;font-weight:700}#top .buff:empty{display:none}
+#pack{top:calc(8px + var(--st));left:calc(8px + var(--sl));width:200px;display:grid;gap:3px}
+#pack .p{display:flex;align-items:center;gap:6px;min-height:30px}
+#pack .p img.f{width:28px;height:28px;object-fit:contain}
+#pack .p .n{flex:1;overflow:hidden}
+#pack .p .n b{display:block;font-size:13px;line-height:1.1}
+#pack .p .n small{display:block;font-size:12px;color:var(--soft);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pack .hp{height:5px;background:#d9cbb2;border-radius:3px;overflow:hidden;margin-top:2px}#pack .hp i{display:block;height:100%;background:var(--green)}
+#pack .p.down b{color:var(--red)}
+#pack .p .inv{display:flex;gap:1px}#pack .p .inv img{width:15px;height:15px}
+#bowlbox{top:calc(8px + var(--st));right:calc(8px + var(--sr));width:180px}
+#bowlbox .hd{display:flex;align-items:center;gap:8px}#bowlbox .hd img{width:56px}#bowlbox .hd b{font-size:22px}
+#hBowl{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+#hBowl li{display:grid;place-items:center;min-height:24px}#hBowl li img{width:100%}
+#me{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 12px}
+#me .bar{width:120px;height:10px;background:#d9cbb2;border-radius:5px;overflow:hidden}#me .bar i{display:block;height:100%;background:var(--green);transition:width .15s}
+#me .bar.sta i{background:#4f8fc0}#me .bar.low i{background:var(--red)}
+#me small{font-size:12px;color:var(--soft);font-weight:600}
+#me .mini{display:flex;gap:3px;align-items:center}#me .mini img{width:24px;height:24px}.empty{display:inline-block;width:20px;height:20px;border:2px dashed #b9a684;border-radius:50%;vertical-align:middle}
+#toast{position:absolute;top:calc(62px + var(--st));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:6px 14px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+/* right-thumb buttons */
+#btns{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));width:250px;height:230px;pointer-events:none}
+#btns button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,.35);display:grid;place-items:center;line-height:1.05;text-align:center}
+#main{right:0;bottom:0;width:120px;height:120px;font-size:17px;background:var(--paper);color:var(--ink);border:4px solid #b49a74}
+#main.collect{background:#e0a43a;border-color:#8a5a10}
+#main.add{background:#6fa64a;color:#fff;border-color:#36561f}
+#main.eat{background:#d0512a;color:#fff;border-color:#7a2a12;animation:pulse 1s infinite}
+#main.push{background:#3a2a1d;color:#ffd780;border-color:#e0a43a}
+#main.weak{background:#6d6a70;color:#fff;border-color:#3a3a40}
+#main.revive{background:#4f8fc0;color:#fff;border-color:#1f4f7a}
+#main.lever{background:#8a6238;color:#fff;border-color:#4a3020}
+#main.bark{background:var(--paper);color:var(--ink)}
+#main.dig{background:#7a5a3a;color:#fff;border-color:#3e2a18}
+#main.crate{background:#a8743e;color:#fff;border-color:#5a3a18}
+#sysbar{position:fixed;z-index:4;display:flex;gap:6px;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb))}
+#sysbar button{min-height:40px;min-width:40px;padding:0 10px;font-size:13px;font-weight:700;border-radius:12px;background:var(--paper);color:var(--ink);border:2px solid #b49a74;display:flex;align-items:center;gap:5px}
+#sysbar button svg{width:18px;height:18px}
+#sysbar button.off{opacity:.6;text-decoration:line-through}
+#sMic{background:#e9f2e2!important;border-color:#6fa64a!important}#sMic.off{background:var(--paper)!important;border-color:#b8322a!important;text-decoration:none!important;opacity:1!important}
+#sysbar.inline{position:static;margin-left:auto}
+body.ingame #sysbar{flex-direction:column;align-items:flex-end;bottom:auto;top:calc(168px + var(--st));right:calc(8px + var(--sr))}
+body.ingame #sysbar button span{display:none}
+@media(max-height:500px){body.ingame #sysbar{top:calc(146px + var(--st));flex-direction:row}}
+#main.held{transform:scale(.94)}
+#main svg{position:absolute;inset:-10px;width:140px;height:140px;pointer-events:none}
+#bite{right:130px;bottom:6px;width:84px;height:84px;font-size:15px;background:var(--red);color:#fff;border:3px solid #6d1d18}
+#bite.cd{opacity:.6}
+#bag{right:118px;bottom:104px;width:64px;height:64px;font-size:13px;background:var(--paper);color:var(--ink);border:3px solid #b49a74}
+#jumpb{right:22px;bottom:134px;width:76px;height:76px;font-size:14px;background:#4f8fc0;color:#fff;border:3px solid #1f4f7a;display:none!important}
+#pauseb{position:absolute;right:calc(8px + var(--sr));top:calc(120px + var(--st));pointer-events:auto;background:var(--paper);color:var(--ink);border:2px solid #b49a74;min-height:40px;padding:0 12px}
+#stick{position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(251,245,232,.22);border:3px solid rgba(251,245,232,.75);display:none;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(251,245,232,.92)}
+#stickHint{position:absolute;left:calc(26px + var(--sl));bottom:calc(30px + var(--sb));width:120px;height:120px;border-radius:50%;border:3px dashed rgba(251,245,232,.45);display:none;place-items:center;color:rgba(251,245,232,.8);font-weight:600;font-size:13px;text-align:center}
+body.touch #stickHint{display:grid}
+body:not(.touch) #btns{transform:scale(.82);transform-origin:100% 100%}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@media(max-height:500px){#pack{width:170px}#pack .p .n small{display:none}#bowlbox{width:150px}#bowlbox .hd img{width:40px}#top{max-width:40vw;font-size:14px}#btns{transform:scale(.8);transform-origin:100% 100%}#me .bar{width:80px}#me small{display:none}#pauseb{top:calc(100px + var(--st))}}
+/* overlays */
+#ov,#bagov{position:fixed;inset:0;background:rgba(15,18,26,.6);display:none;place-items:center;padding:16px;z-index:5}
+#ov.on,#bagov.on{display:grid}
+.card2{position:relative;background:var(--paper);border-radius:22px;border:3px solid #b49a74;padding:20px;max-width:560px;width:100%;text-align:center;max-height:92dvh;overflow:auto}
+.card2 h2{font-size:32px;margin:4px 0}
+.card2 p{color:var(--soft);margin:6px 0 12px}
+.card2 img.big{width:180px;max-width:50%}
+.card2 .row{justify-content:center}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border-radius:50%;background:var(--ink);font-size:22px}
+.bagslots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}
+.bagslots div{border:2px dashed #c4ad88;border-radius:12px;padding:6px 2px;font-size:12px;line-height:1.15;background:#fffaf0}
+.bagslots div img{width:100%;max-width:56px}.bagslots .empty{width:44px;height:44px;margin:6px 0}.bagslots small{color:var(--soft)}
+.bagslots div.on{border-style:solid;border-color:var(--green);background:#eef6e2}.bagslots div.on img{opacity:1;filter:none}
+.bagslots div.bw{border-color:#b49a74;border-style:solid}.bagslots div.bw img{opacity:.6;filter:none}
+.steam{animation:pulse 1.2s infinite}
+#rotate{position:fixed;inset:0;background:#1b2230;color:#fbf3df;display:none;place-items:center;text-align:center;z-index:20;padding:24px}
+#rotate.on{display:grid}
+#rotate svg{width:110px;height:110px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<section class="screen on" id="sStart">
+ <div class="wrap">
+  <h1>THE ENIK'<span>S</span></h1>
+  <p class="sub">Five hungry puppies leave the old shelter and climb the mountain. On every level, grab the six YAL ingredients before anyone else, fill the bowl, eat together, then push the barrier as a pack.</p>
+  <div class="hero" id="hero"></div>
+  <div class="panel">
+   <label for="nick"><b>Your name</b></label>
+   <div class="row" style="margin-top:6px"><input id="nick" maxlength="14" placeholder="e.g. Kovac" autocomplete="off"></div>
+   <div class="modes">
+    <div class="mode panel"><h2>Play with friends</h2><p>Create a room and send the link. Friends open it, pick a puppy and press Ready.</p>
+     <div class="row"><button id="bHost" class="red">Create room</button></div>
+     <div class="row" style="margin-top:8px"><input id="joinCode" maxlength="6" placeholder="Room code" autocomplete="off" style="text-transform:uppercase"><button id="bJoin">Join</button></div></div>
+    <div class="mode panel"><h2>Solo with bots</h2><p>Play alone and fill the other seats with bot puppies.</p><div class="row"><button id="bSolo" class="green">Play solo</button></div></div>
+    <div class="mode panel"><h2>Test in tabs</h2><p>Open this page in several tabs of one browser and use the same code. No internet room needed.</p>
+     <div class="row"><input id="tabCode" maxlength="6" placeholder="Code, e.g. TEST" autocomplete="off" style="text-transform:uppercase"><button id="bTabs" class="alt">Open</button></div></div>
+   </div>
+   <p class="err" id="startErr"></p>
+   <p class="keys">Keyboard: <kbd>A</kbd><kbd>D</kbd> move · <kbd>W</kbd><kbd>S</kbd> ladders · <kbd>Space</kbd> jump · <kbd>Shift</kbd> run · <kbd>E</kbd> main action (hold for Push / Revive) · <kbd>Q</kbd> bite · <kbd>B</kbd> bag · <kbd>P</kbd> pause. Phone: play in landscape, left thumb joystick (flick up to jump), right thumb buttons.</p>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>The journey</h2><div class="levels" id="levels"></div></div>
+  <div class="panel" style="margin-top:12px"><h2>The YAL recipe</h2>
+   <p class="sub" style="margin:0">Each ingredient appears once per level. Whoever reaches it first and presses Collect owns it. The bowl takes one of each, no duplicates.</p>
+   <div class="recipe" id="recipe"></div></div>
+ </div>
+</section>
+
+<section class="screen" id="sLobby">
+ <div class="wrap">
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:clamp(30px,5vw,48px)">Pick your puppy</h1><button class="alt" id="bLeave">Leave</button></div>
+  <div class="lobbygrid">
+   <div>
+    <div class="chars" id="chars"></div>
+    <div class="row"><button id="bReady" class="green" style="min-width:160px;min-height:56px;font-size:20px">Ready</button><span id="readyHint" style="color:var(--soft)"></span></div>
+    <div class="count" id="countdown"></div>
+   </div>
+   <div class="panel">
+    <div id="roomInfo"></div>
+    <h2 style="margin-top:10px">Pack <span id="pcount" style="color:var(--soft);font-weight:500"></span></h2>
+    <ul class="plist" id="plist"></ul>
+    <div id="botRow" style="margin-top:8px">
+     <div class="row"><button class="alt" id="bAddBot">+ Bot seat</button><button class="alt" id="bRemBot">− Bot seat</button></div>
+     <label class="toggle" id="timerL"><input type="checkbox" id="timerT"> Time limit (6 min per level)</label>
+    </div>
+    <p style="font-size:13px;color:var(--soft);margin:6px 0 0">The game starts 3 seconds after everyone is locked in.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<div id="hud">
+ <div class="box" id="top"><span class="gate" id="hGate"></span><span class="time" id="hTime"></span><span class="buff" id="hBuff"></span></div>
+ <div class="box" id="pack"></div>
+ <div class="box" id="bowlbox"><div class="hd"><img id="hBowlImg" alt="YAL bowl"><div><small style="color:var(--soft)">YAL bowl</small><br><b id="hBowlN">0/6</b></div></div><ul id="hBowl"></ul></div>
+ <div class="box" id="me"><div><small>Health</small><div class="bar" id="hpbox"><i id="hp"></i></div></div><div><small>Stamina</small><div class="bar sta" id="stambox"><i id="stamina"></i></div></div><div class="mini" id="mini"></div></div>
+ <button id="pauseb">Pause</button>
+ <div id="stickHint">Move<br>flick up to jump</div>
+ <div id="btns">
+  <button id="main" class="bark">BARK</button>
+  <button id="bite">BITE</button>
+  <button id="bag">BAG</button>
+  <button id="jumpb">JUMP</button>
+ </div>
+ <div id="toast"></div>
+ <div id="stick"><i></i></div>
+</div>
+
+<div id="sysbar"><button id="sMusic" title="Music on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button id="sSound" title="Sound effects on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Sound</span></button><button id="sMic" title="Your microphone: mute / unmute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><span>Mic off</span></button><button id="sVoice" title="Hear your pack on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Voices</span></button></div>
+<div id="ov"><div class="card2" id="ovc"></div></div>
+<div id="bagov"><div class="card2"><button class="x" id="bagX" aria-label="Close bag">×</button><h2>Your bag</h2><div class="bagslots" id="bagMine"></div><h2 style="font-size:22px">YAL bowl <span id="bagN"></span></h2><div class="bagslots" id="bagBowl"></div><p id="bagHint"></p></div></div>
+<div id="rotate"><div><svg viewBox="0 0 100 100" fill="none" stroke="#fbf3df" stroke-width="5"><rect x="30" y="12" width="40" height="76" rx="8"/><circle cx="50" cy="78" r="3" fill="#fbf3df"/></svg><h2 style="color:#fbf3df;font-size:26px">Rotate your phone</h2><p style="color:#cfc4ad;margin:0">THE ENIK'S plays sideways. Turn your phone horizontally to keep going.</p></div></div>
+
+<script>
+/*ASSETS*/
+</script>
+<script>
+{
+/*MAIN*/
+}
+</script>
+</body>
+</html>

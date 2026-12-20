@@ -1,0 +1,5 @@
+Dog bark clips (CC0, public domain), cut from the ESC-50 dataset (github.com/karolpiczak/ESC-50):
+- bark1-3: "FX_Dog Barking.wav" by davidmenke (freesound 231762)
+- bark4: "Dog Barks.wav" by UnderlinedDesigns (freesound 191687)
+- angry1-4: "angry_dogs.wav" by polipa (freesound 117271)
+YAL eating sound: supplied by KOVAC.
