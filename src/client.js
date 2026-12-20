@@ -36,10 +36,10 @@ const coarse=matchMedia('(pointer:coarse)');
 function portrait(){return coarse.matches&&innerHeight>innerWidth}
 function checkRotate(){const on=portrait()&&screen==='game';$('rotate').classList.toggle('on',on);if(S&&Net.kind==='local')S.rotPause=on}
 addEventListener('resize',checkRotate);addEventListener('orientationchange',checkRotate);
-for(const id of['bSolo','bHost','bJoin','bTabs','bReady'])$(id).addEventListener('click',()=>{goFull();if(coarse.matches)tryLandscape()});
+for(const id of['bSolo','bPlay','bTabs','bReady'])$(id).addEventListener('click',()=>{goFull();if(coarse.matches)tryLandscape()});
 $('sLobby').addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
 
-function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{leave();$('startErr').textContent=m}}
+function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{const sh=Net.shared&&!Net.isHost;leave();$('startErr').textContent=m;if(sh){$('startErr').textContent='The host left. Rejoining the pack…';setTimeout(()=>{if(screen==='start')playShared(0)},400+Math.random()*1200)}}}
 async function startHost(kind,code){wire();S=newHostState();const n=getNick();
  try{if(kind==='local')await tLocal();else if(kind==='tabs')await tTabs(code,true);else await tOnline(code,true)}catch(e){S=null;Net.close();$('startErr').textContent=String(e);return}
  hostAddPlayer('h',n);if(kind==='local'){addBot();addBot()}enterLobby();hostPush(true)}
@@ -49,12 +49,25 @@ async function startJoin(kind,code){wire();S=null;const n=getNick();$('startErr'
 function addBot(){if(Net.kind!=='local')return;if(!S||S.order.length>=5||S.phase!=='lobby')return;const id='bot'+rid();const c=freeChar();hostAddPlayer(id,botNames[S.order.length%5],true);S.players[id].char=c.id;S.players[id].ready=true;hostPush(true)}
 function remBot(){if(!S)return;const b=[...S.order].reverse().find(i=>S.players[i].bot);if(b)hostRemovePlayer(b)}
 $('bSolo').onclick=()=>startHost('local');
-$('bHost').onclick=()=>startHost('online',makeCode());
-$('bJoin').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c.length<3){$('startErr').textContent='Type the room code your friend sent.';return}startJoin('online',c)};
+// One shared room for everyone: join it if it is open, otherwise become it.
+const SHARED='PACK';let sharedBusy=false;
+async function playShared(n){if(sharedBusy&&n===0)return;sharedBusy=true;const msg=t=>$('startErr').textContent=t;
+ const again=(t,ms)=>{msg(t);setTimeout(()=>{if(screen==='start')playShared(n+1);else sharedBusy=false},ms)};
+ if(n>8){sharedBusy=false;msg('Could not reach the pack. Check your internet and press Play again.');return}
+ msg(n?'Finding the pack… ('+(n+1)+')':'Finding the pack…');wire();S=null;
+ try{await tOnline(SHARED,false,{shared:1,max:2});Net.shared=true;sharedBusy=false;msg('');Net.send({t:'hello',name:getNick()});enterLobby();return}
+ catch(e){Net.close();e=String(e);
+  if(e==='BUSY')return again('The pack room is waking up, one moment…',2500);
+  if(e!=='NOROOM'){sharedBusy=false;msg(e);return}}
+ // nobody is there yet: this player opens the room
+ wire();S=null;
+ try{await tOnline(SHARED,true,{shared:1});S=newHostState();Net.shared=true;sharedBusy=false;msg('');hostAddPlayer('h',getNick());enterLobby();hostPush(true)}
+ catch(e){S=null;Net.close();e=String(e);if(e==='INUSE')return again('Finding the pack…',500+Math.random()*1000);sharedBusy=false;msg(e)}}
+$('bPlay').onclick=()=>playShared(0);
 $('bTabs').onclick=async()=>{const c=($('tabCode').value.trim()||'TEST').toUpperCase();wire();try{await tTabs(c,false);Net.close();startJoin('tabs',c)}catch(e){Net.close();startHost('tabs',c)}};
 $('bAddBot').onclick=addBot;$('bRemBot').onclick=remBot;$('bLeave').onclick=()=>leave();
 $('timerT').onchange=e=>Net.send({t:'timer',v:e.target.checked});
-function leave(){try{if(!Net.isHost)Net.send({t:'bye'})}catch(e){}Voice.stop();Snd.stopAll();Net.close();Net.peer=null;S=null;V=null;screen='start';show('sStart');ovOff();checkRotate();if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function leave(){try{if(!Net.isHost)Net.send({t:'bye'})}catch(e){}Voice.stop();Snd.stopAll();Net.close();Net.peer=null;Net.shared=false;S=null;V=null;screen='start';show('sStart');ovOff();checkRotate();if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function enterLobby(){screen='lobby';renderLobby.k='';show('sLobby');renderLobby();Voice.hook()}
 
 function clientMsg(m){if(!m)return;if(m.t==='state'&&m.phase!=='ready')Snd.eating(false);Snd.level(m.t==='state'&&m.phase!=='lobby'?(m.arena?10+m.lv:m.lv):-1,m.phase);
@@ -123,6 +136,9 @@ function renderLobby(){if(!V)return;const ps=V.players;const mine=ps.find(p=>p.i
  $('pcount').textContent=ps.length+'/5';$('botRow').style.display=Net.isHost?'block':'none';$('bAddBot').parentNode.style.display=Net.kind==='local'?'':'none';
  const ri=$('roomInfo');
  if(V.kind==='local'){if(ri.dataset.code!=='local'){ri.dataset.code='local';ri.innerHTML='<h2>Solo game</h2><p style="color:var(--soft);margin:0">You and bot puppies. Bots take shortcuts; they only fill seats for testing.</p>'}}
+ else if(V.kind==='online'&&V.code===SHARED){if(ri.dataset.code!=='shared'){ri.dataset.code='shared';const link=location.origin+location.pathname;
+  ri.innerHTML='<h2>The pack</h2><p style="color:var(--soft);margin:0 0 8px">Everyone who opens the game link lands here. Send this link to friends:</p><div class="link"></div><div class="row"><button class="alt" id="bCopy">Copy game link</button></div>';
+  ri.querySelector('.link').textContent=link;$('bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('bCopy').textContent='Copied!'},()=>{$('bCopy').textContent='Select the link above'})}}}
  else{const link=location.origin+location.pathname+'#room-'+V.code+(V.kind==='tabs'?'-tabs':'');
   if(ri.dataset.code!==V.code){ri.dataset.code=V.code;ri.innerHTML=`<h2>Room code</h2><div class="code"></div><div class="link"></div><div class="row"><button class="alt" id="bCopy">Copy invite link</button></div>`+(V.kind==='tabs'?'<p style="font-size:13px;color:var(--soft)">Tab test: open more tabs of this page and use the same code.</p>':'');
    ri.querySelector('.code').textContent=V.code;ri.querySelector('.link').textContent=link;
@@ -431,6 +447,6 @@ function drawPup(p,pos,t,aura){if(!p.char)return;const set=IMG[p.char];const isM
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 
 function fromHash(){const m=/^#room-([A-Z0-9]{3,6})(-tabs)?$/i.exec(location.hash);if(!m)return;const code=m[1].toUpperCase();
- if(m[2]){$('tabCode').value=code}else{$('joinCode').value=code;$('startErr').textContent='You were invited to room '+code+'. Type your name and press Join.';try{$('nick').focus()}catch(e){}}}
+ if(m[2]){$('tabCode').value=code}else{$('startErr').textContent='Type your name and press Play to join the pack.';try{$('nick').focus()}catch(e){}}}
 fromHash();addEventListener('hashchange',fromHash);
 window.THE_ENIKS.debug={get state(){return S},get view(){return V},me,Net,addBot,hostStartGame,toLobby,prepLevel,hostSetupLevel,hostSetupArena,mainMode,setLevel(n){S.lv=n;hostSetupLevel()},snd(){return {bufs:[Snd._bufs.bark.length,Snd._bufs.angry.length],ac:AC&&AC.state,eat:Snd._eat,eatPlaying:!!Snd._eatSrc,lv:Snd._lv,mus:!!Snd._mt,amb:Snd._amb.length}}};

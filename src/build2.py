@@ -17,4 +17,5 @@ banc={'boss_'+k:v for k,v in _j.load(open('/home/user/work/boss/meta.json')).ite
 main=open('main_head.js').read()+open('boss.js').read()+open('audio.js').read()+open('client.js').read().replace('/*BOSSDRAW*/',open('bossdraw.js').read().replace('/*BANC*/{}',_j.dumps(banc)))
 main=main.replace('/*ING*/',open('ing.js').read()).replace('/*NET*/',open('net.js').read())
 s=open('shell.html').read().replace('/*ASSETS*/','window.ASSETS='+json.dumps(A)+';').replace('/*MAIN*/',main)
+s=s.replace('</head>','<script>'+open('peerjs.min.js').read()+'</script>\n</head>',1)
 open('index.html','w').write(s);print(len(s))
