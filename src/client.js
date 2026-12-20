@@ -8,7 +8,7 @@ const disp={};let parts=[],rings=[],clockOff=0,elevDisp=null,lastIceHit={},biteF
 /*BOSSDRAW*/
 let nick='';try{nick=localStorage.getItem('enik_nick')||''}catch(e){}
 $('nick').value=nick;
-function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('on',!id);document.body.classList.toggle('ingame',!id);if(id)bagShow(false);const sb=$('sysbar');if(id==='sLobby'){sb.classList.add('inline');$('bLeave').before(sb)}else if(sb.parentNode!==document.body){sb.classList.remove('inline');document.body.appendChild(sb)}sysRender()}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('on',!id);document.body.classList.toggle('ingame',!id);if(id!=='sStart')$('fsTip').classList.remove('on');if(id)bagShow(false);const sb=$('sysbar');if(id==='sLobby'){sb.classList.add('inline');$('bLeave').before(sb)}else if(sb.parentNode!==document.body){sb.classList.remove('inline');document.body.appendChild(sb)}sysRender()}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 function getNick(){let n=$('nick').value.trim().slice(0,14);if(!n)n='Puppy'+(Math.random()*90+10|0);try{localStorage.setItem('enik_nick',n)}catch(e){}return n}
 $('hero').innerHTML=CHARS.map(c=>`<div style="text-align:center"><img src="${A[c.id+'_front']||''}" alt="${c.name}"><div class="tag">${c.name}</div></div>`).join('');
@@ -17,12 +17,17 @@ $('levels').innerHTML=LEVELS.map((l,k)=>`<figure><img src="${A['level'+(k+1)]||'
 
 // ---- landscape: try to lock on the first tap, and block portrait play
 let lockTried=false;
+const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+function goFull(){try{const de=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement)return;const f=de.requestFullscreen||de.webkitRequestFullscreen;if(f){const p=f.call(de,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}},()=>{})}}catch(e){}scrollTo(0,1)}
+if(isIOS&&!standalone){let seen=0;try{seen=+sessionStorage.getItem('enik_fs')||0}catch(e){}if(!seen)$('fsTip').classList.add('on')}
+$('fsTipX').onclick=()=>{$('fsTip').classList.remove('on');try{sessionStorage.setItem('enik_fs','1')}catch(e){}};
 function tryLandscape(){if(lockTried)return;lockTried=true;try{const de=document.documentElement;const p=de.requestFullscreen?de.requestFullscreen({navigationUI:'hide'}):null;const lock=()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}};if(p&&p.then)p.then(lock,lock);else lock()}catch(e){}}
 const coarse=matchMedia('(pointer:coarse)');
 function portrait(){return coarse.matches&&innerHeight>innerWidth}
 function checkRotate(){const on=portrait()&&screen==='game';$('rotate').classList.toggle('on',on);if(S&&Net.kind==='local')S.rotPause=on}
 addEventListener('resize',checkRotate);addEventListener('orientationchange',checkRotate);
-for(const id of['bSolo','bHost','bJoin','bTabs','bReady'])$(id).addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
+for(const id of['bSolo','bHost','bJoin','bTabs','bReady'])$(id).addEventListener('click',()=>{goFull();if(coarse.matches)tryLandscape()});
 $('sLobby').addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
 
 function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{leave();$('startErr').textContent=m}}
@@ -121,7 +126,7 @@ function renderHud(){if(!V)return;const L=LEVELS[V.lv];$('top').style.display=V.
  $('hBuff').textContent=V.buff>1?'YAL power ×'+V.buff.toFixed(1):'';
  const pk=$('pack');const key=JSON.stringify(V.players.map(p=>[p.id,p.inv,p.char,p.hp,p.down,p.mic]));
  if(pk.dataset.k!==key){pk.dataset.k=key;pk.innerHTML='';
-  for(const p of V.players){const d=document.createElement('div');d.className='p'+(p.down?' down':'');d.innerHTML=`<img class="f" alt=""><div class="n"><b></b><small></small><div class="hp"><i></i></div></div><div class="inv"></div>`;
+  for(const p of V.players){const d=document.createElement('div');d.className='p'+(p.down?' down':'')+(p.id===Net.myId?' me':'');d.innerHTML=`<img class="f" alt=""><div class="n"><b></b><small></small><div class="hp"><i></i></div></div><div class="inv"></div>`;
    d.querySelector('img').src=A[p.char+'_front']||'';d.querySelector('b').textContent=(p.char?CH[p.char].name:'?')+(p.down?' · DOWN':'');d.querySelector('small').textContent=p.name+(p.id===Net.myId?' (you)':'')+(p.mic?' 🎤':'');
    d.querySelector('.hp i').style.width=p.hp+'%';if(p.hp<35)d.querySelector('.hp i').style.background='#b8322a';
    const iv=d.querySelector('.inv');for(const i of p.inv){const im=document.createElement('img');im.src=ICON[i];im.alt=INGN[i];im.title=INGN[i];iv.appendChild(im)}pk.appendChild(d)}}
@@ -180,7 +185,7 @@ $('pauseb').onclick=()=>Net.send({t:'pause'});
  b.addEventListener('contextmenu',e=>e.preventDefault())}
 $('bite').addEventListener('pointerdown',e=>{e.preventDefault();doBite()});
 let stick=null;
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;ac();if(e.clientX>innerWidth*.55)return;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;ac();if(!isIOS&&!(document.fullscreenElement||document.webkitFullscreenElement))goFull();if(e.clientX>innerWidth*.55)return;
  stick={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0,armed:true};const s=$('stick');s.style.display='block';s.style.left=(e.clientX-65)+'px';s.style.top=(e.clientY-65)+'px';s.firstChild.style.transform='';try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
 canvas.addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)return;let dx=e.clientX-stick.x0,dy=e.clientY-stick.y0;const l=Math.hypot(dx,dy);if(l>55){dx=dx/l*55;dy=dy/l*55}stick.dx=dx/55;stick.dy=dy/55;$('stick').firstChild.style.transform=`translate(${dx}px,${dy}px)`;
  // flick up = jump (unless on/at a ladder, where up climbs)

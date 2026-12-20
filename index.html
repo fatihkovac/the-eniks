@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="icon" href="data:,">
+<head><link rel="icon" href="data:,"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="THE ENIK'S"><meta name="theme-color" content="#10151c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b2230">
@@ -155,6 +155,24 @@ body:not(.touch) #btns{transform:scale(.82);transform-origin:100% 100%}
 #rotate svg{width:110px;height:110px;animation:rot 2s ease-in-out infinite}
 @keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* compact top HUD (keeps the play area clear) */
+#pack{width:auto;display:flex;gap:6px;padding:3px 7px;border-radius:12px}
+#pack .p{flex-direction:column;gap:1px;min-height:0;align-items:center}
+#pack .p .n{flex:none;width:30px}#pack .p .n b,#pack .p .n small{display:none}
+#pack .p img.f{width:24px;height:24px}#pack .hp{height:4px;margin-top:0}
+#pack .p .inv img{width:12px;height:12px}#pack .p .inv:empty{display:none}
+#pack .p.down img.f{filter:grayscale(1);opacity:.6}#pack .p.me .hp{outline:1px solid #3a2a1d}
+#bowlbox{width:auto;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:12px}
+#bowlbox .hd{gap:4px}#bowlbox .hd img{width:26px}#bowlbox .hd small,#bowlbox .hd br{display:none}#bowlbox .hd b{font-size:15px}
+#hBowl{display:flex;margin:0;gap:2px}#hBowl li{min-height:0;width:17px;height:17px}#hBowl li img{width:17px;height:17px}#hBowl .empty{width:13px;height:13px}
+#top{font-size:13px;padding:3px 10px;max-width:34vw;gap:8px}#top .time{font-size:15px}
+#pauseb{top:calc(42px + var(--st));min-height:30px;padding:0 9px;font-size:13px;border-radius:10px}
+body.ingame #sysbar{flex-direction:row;top:calc(42px + var(--st));right:calc(70px + var(--sr))}
+body.ingame #sysbar button{min-height:30px;min-width:30px;padding:0 6px;border-radius:10px}
+#me{padding:3px 10px;gap:8px}#me .bar{width:90px;height:8px}#me .mini img{width:18px;height:18px}#me .empty{width:15px;height:15px}
+@media(max-height:500px){#me small{display:none}#me .bar{width:70px}}
+#fsTip{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:6;background:#3a2a1d;color:#fbf3df;border-radius:14px;padding:10px 40px 10px 14px;font-size:14px;max-width:min(560px,92vw);display:none;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+#fsTip.on{display:block}#fsTip b{color:#f0c050}#fsTip button{position:absolute;right:6px;top:6px;min-height:28px;min-width:28px;padding:0;border-radius:50%;background:#fbf3df;color:#3a2a1d;font-weight:700}
 </style>
 </head>
 <body>
@@ -227,6 +245,7 @@ body:not(.touch) #btns{transform:scale(.82);transform-origin:100% 100%}
 </div>
 
 <div id="sysbar"><button id="sMusic" title="Music on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button id="sSound" title="Sound effects on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Sound</span></button><button id="sMic" title="Your microphone: mute / unmute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><span>Mic off</span></button><button id="sVoice" title="Hear your pack on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Voices</span></button></div>
+<div id="fsTip" role="status"><button id="fsTipX" aria-label="Close">×</button><b>Full screen on iPhone:</b> tap <b>Share</b> → <b>Add to Home Screen</b>, then open THE ENIK'S from your home screen. It plays without Safari's bars.</div>
 <div id="ov"><div class="card2" id="ovc"></div></div>
 <div id="bagov"><div class="card2"><button class="x" id="bagX" aria-label="Close bag">×</button><h2>Your bag</h2><div class="bagslots" id="bagMine"></div><h2 style="font-size:22px">YAL bowl <span id="bagN"></span></h2><div class="bagslots" id="bagBowl"></div><p id="bagHint"></p></div></div>
 <div id="rotate"><div><svg viewBox="0 0 100 100" fill="none" stroke="#fbf3df" stroke-width="5"><rect x="30" y="12" width="40" height="76" rx="8"/><circle cx="50" cy="78" r="3" fill="#fbf3df"/></svg><h2 style="color:#fbf3df;font-size:26px">Rotate your phone</h2><p style="color:#cfc4ad;margin:0">THE ENIK'S plays sideways. Turn your phone horizontally to keep going.</p></div></div>
@@ -909,6 +928,7 @@ addEventListener('pointerdown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume(
 addEventListener('keydown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume()},{capture:true});
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Snd._eat=false;Snd._eatStop()}});
+sysRender();
 // ============================================================
 //  CLIENT (every browser, the host's too)
 // ============================================================
@@ -1000,7 +1020,7 @@ function rrS(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+
 
 let nick='';try{nick=localStorage.getItem('enik_nick')||''}catch(e){}
 $('nick').value=nick;
-function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('on',!id);document.body.classList.toggle('ingame',!id);if(id)bagShow(false);const sb=$('sysbar');if(id==='sLobby'){sb.classList.add('inline');$('bLeave').before(sb)}else if(sb.parentNode!==document.body){sb.classList.remove('inline');document.body.appendChild(sb)}sysRender()}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('on',!id);document.body.classList.toggle('ingame',!id);if(id!=='sStart')$('fsTip').classList.remove('on');if(id)bagShow(false);const sb=$('sysbar');if(id==='sLobby'){sb.classList.add('inline');$('bLeave').before(sb)}else if(sb.parentNode!==document.body){sb.classList.remove('inline');document.body.appendChild(sb)}sysRender()}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 function getNick(){let n=$('nick').value.trim().slice(0,14);if(!n)n='Puppy'+(Math.random()*90+10|0);try{localStorage.setItem('enik_nick',n)}catch(e){}return n}
 $('hero').innerHTML=CHARS.map(c=>`<div style="text-align:center"><img src="${A[c.id+'_front']||''}" alt="${c.name}"><div class="tag">${c.name}</div></div>`).join('');
@@ -1009,12 +1029,17 @@ $('levels').innerHTML=LEVELS.map((l,k)=>`<figure><img src="${A['level'+(k+1)]||'
 
 // ---- landscape: try to lock on the first tap, and block portrait play
 let lockTried=false;
+const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+function goFull(){try{const de=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement)return;const f=de.requestFullscreen||de.webkitRequestFullscreen;if(f){const p=f.call(de,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}},()=>{})}}catch(e){}scrollTo(0,1)}
+if(isIOS&&!standalone){let seen=0;try{seen=+sessionStorage.getItem('enik_fs')||0}catch(e){}if(!seen)$('fsTip').classList.add('on')}
+$('fsTipX').onclick=()=>{$('fsTip').classList.remove('on');try{sessionStorage.setItem('enik_fs','1')}catch(e){}};
 function tryLandscape(){if(lockTried)return;lockTried=true;try{const de=document.documentElement;const p=de.requestFullscreen?de.requestFullscreen({navigationUI:'hide'}):null;const lock=()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}};if(p&&p.then)p.then(lock,lock);else lock()}catch(e){}}
 const coarse=matchMedia('(pointer:coarse)');
 function portrait(){return coarse.matches&&innerHeight>innerWidth}
 function checkRotate(){const on=portrait()&&screen==='game';$('rotate').classList.toggle('on',on);if(S&&Net.kind==='local')S.rotPause=on}
 addEventListener('resize',checkRotate);addEventListener('orientationchange',checkRotate);
-for(const id of['bSolo','bHost','bJoin','bTabs','bReady'])$(id).addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
+for(const id of['bSolo','bHost','bJoin','bTabs','bReady'])$(id).addEventListener('click',()=>{goFull();if(coarse.matches)tryLandscape()});
 $('sLobby').addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
 
 function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{leave();$('startErr').textContent=m}}
@@ -1113,7 +1138,7 @@ function renderHud(){if(!V)return;const L=LEVELS[V.lv];$('top').style.display=V.
  $('hBuff').textContent=V.buff>1?'YAL power ×'+V.buff.toFixed(1):'';
  const pk=$('pack');const key=JSON.stringify(V.players.map(p=>[p.id,p.inv,p.char,p.hp,p.down,p.mic]));
  if(pk.dataset.k!==key){pk.dataset.k=key;pk.innerHTML='';
-  for(const p of V.players){const d=document.createElement('div');d.className='p'+(p.down?' down':'');d.innerHTML=`<img class="f" alt=""><div class="n"><b></b><small></small><div class="hp"><i></i></div></div><div class="inv"></div>`;
+  for(const p of V.players){const d=document.createElement('div');d.className='p'+(p.down?' down':'')+(p.id===Net.myId?' me':'');d.innerHTML=`<img class="f" alt=""><div class="n"><b></b><small></small><div class="hp"><i></i></div></div><div class="inv"></div>`;
    d.querySelector('img').src=A[p.char+'_front']||'';d.querySelector('b').textContent=(p.char?CH[p.char].name:'?')+(p.down?' · DOWN':'');d.querySelector('small').textContent=p.name+(p.id===Net.myId?' (you)':'')+(p.mic?' 🎤':'');
    d.querySelector('.hp i').style.width=p.hp+'%';if(p.hp<35)d.querySelector('.hp i').style.background='#b8322a';
    const iv=d.querySelector('.inv');for(const i of p.inv){const im=document.createElement('img');im.src=ICON[i];im.alt=INGN[i];im.title=INGN[i];iv.appendChild(im)}pk.appendChild(d)}}
@@ -1172,7 +1197,7 @@ $('pauseb').onclick=()=>Net.send({t:'pause'});
  b.addEventListener('contextmenu',e=>e.preventDefault())}
 $('bite').addEventListener('pointerdown',e=>{e.preventDefault();doBite()});
 let stick=null;
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;ac();if(e.clientX>innerWidth*.55)return;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;ac();if(!isIOS&&!(document.fullscreenElement||document.webkitFullscreenElement))goFull();if(e.clientX>innerWidth*.55)return;
  stick={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0,armed:true};const s=$('stick');s.style.display='block';s.style.left=(e.clientX-65)+'px';s.style.top=(e.clientY-65)+'px';s.firstChild.style.transform='';try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
 canvas.addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)return;let dx=e.clientX-stick.x0,dy=e.clientY-stick.y0;const l=Math.hypot(dx,dy);if(l>55){dx=dx/l*55;dy=dy/l*55}stick.dx=dx/55;stick.dy=dy/55;$('stick').firstChild.style.transform=`translate(${dx}px,${dy}px)`;
  // flick up = jump (unless on/at a ladder, where up climbs)

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="icon" href="data:,">
+<head><link rel="icon" href="data:,"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="THE ENIK'S"><meta name="theme-color" content="#10151c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b2230">
@@ -155,6 +155,24 @@ body:not(.touch) #btns{transform:scale(.82);transform-origin:100% 100%}
 #rotate svg{width:110px;height:110px;animation:rot 2s ease-in-out infinite}
 @keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* compact top HUD (keeps the play area clear) */
+#pack{width:auto;display:flex;gap:6px;padding:3px 7px;border-radius:12px}
+#pack .p{flex-direction:column;gap:1px;min-height:0;align-items:center}
+#pack .p .n{flex:none;width:30px}#pack .p .n b,#pack .p .n small{display:none}
+#pack .p img.f{width:24px;height:24px}#pack .hp{height:4px;margin-top:0}
+#pack .p .inv img{width:12px;height:12px}#pack .p .inv:empty{display:none}
+#pack .p.down img.f{filter:grayscale(1);opacity:.6}#pack .p.me .hp{outline:1px solid #3a2a1d}
+#bowlbox{width:auto;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:12px}
+#bowlbox .hd{gap:4px}#bowlbox .hd img{width:26px}#bowlbox .hd small,#bowlbox .hd br{display:none}#bowlbox .hd b{font-size:15px}
+#hBowl{display:flex;margin:0;gap:2px}#hBowl li{min-height:0;width:17px;height:17px}#hBowl li img{width:17px;height:17px}#hBowl .empty{width:13px;height:13px}
+#top{font-size:13px;padding:3px 10px;max-width:34vw;gap:8px}#top .time{font-size:15px}
+#pauseb{top:calc(42px + var(--st));min-height:30px;padding:0 9px;font-size:13px;border-radius:10px}
+body.ingame #sysbar{flex-direction:row;top:calc(42px + var(--st));right:calc(70px + var(--sr))}
+body.ingame #sysbar button{min-height:30px;min-width:30px;padding:0 6px;border-radius:10px}
+#me{padding:3px 10px;gap:8px}#me .bar{width:90px;height:8px}#me .mini img{width:18px;height:18px}#me .empty{width:15px;height:15px}
+@media(max-height:500px){#me small{display:none}#me .bar{width:70px}}
+#fsTip{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:6;background:#3a2a1d;color:#fbf3df;border-radius:14px;padding:10px 40px 10px 14px;font-size:14px;max-width:min(560px,92vw);display:none;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+#fsTip.on{display:block}#fsTip b{color:#f0c050}#fsTip button{position:absolute;right:6px;top:6px;min-height:28px;min-width:28px;padding:0;border-radius:50%;background:#fbf3df;color:#3a2a1d;font-weight:700}
 </style>
 </head>
 <body>
@@ -227,6 +245,7 @@ body:not(.touch) #btns{transform:scale(.82);transform-origin:100% 100%}
 </div>
 
 <div id="sysbar"><button id="sMusic" title="Music on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button id="sSound" title="Sound effects on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Sound</span></button><button id="sMic" title="Your microphone: mute / unmute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><span>Mic off</span></button><button id="sVoice" title="Hear your pack on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Voices</span></button></div>
+<div id="fsTip" role="status"><button id="fsTipX" aria-label="Close">×</button><b>Full screen on iPhone:</b> tap <b>Share</b> → <b>Add to Home Screen</b>, then open THE ENIK'S from your home screen. It plays without Safari's bars.</div>
 <div id="ov"><div class="card2" id="ovc"></div></div>
 <div id="bagov"><div class="card2"><button class="x" id="bagX" aria-label="Close bag">×</button><h2>Your bag</h2><div class="bagslots" id="bagMine"></div><h2 style="font-size:22px">YAL bowl <span id="bagN"></span></h2><div class="bagslots" id="bagBowl"></div><p id="bagHint"></p></div></div>
 <div id="rotate"><div><svg viewBox="0 0 100 100" fill="none" stroke="#fbf3df" stroke-width="5"><rect x="30" y="12" width="40" height="76" rx="8"/><circle cx="50" cy="78" r="3" fill="#fbf3df"/></svg><h2 style="color:#fbf3df;font-size:26px">Rotate your phone</h2><p style="color:#cfc4ad;margin:0">THE ENIK'S plays sideways. Turn your phone horizontally to keep going.</p></div></div>

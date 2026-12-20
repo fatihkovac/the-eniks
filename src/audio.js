@@ -164,3 +164,4 @@ addEventListener('pointerdown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume(
 addEventListener('keydown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume()},{capture:true});
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Snd._eat=false;Snd._eatStop()}});
+sysRender();
