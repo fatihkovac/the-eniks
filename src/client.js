@@ -5,6 +5,7 @@ let V=null,screen='start';
 const me={x:0,y:0,vx:0,vy:0,face:1,anim:'idle',ground:null,lad:null,sta:1,stun:0,spawn:-1,char:null};
 const canvas=$('game'),ctx=canvas.getContext('2d');
 const disp={};let parts=[],rings=[],clockOff=0,elevDisp=null,lastIceHit={},biteFx=[];
+/*BOSSDRAW*/
 let nick='';try{nick=localStorage.getItem('enik_nick')||''}catch(e){}
 $('nick').value=nick;
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').classList.toggle('on',!id);document.body.classList.toggle('ingame',!id);if(id)bagShow(false);const sb=$('sysbar');if(id==='sLobby'){sb.classList.add('inline');$('bLeave').before(sb)}else if(sb.parentNode!==document.body){sb.classList.remove('inline');document.body.appendChild(sb)}sysRender()}
@@ -42,7 +43,7 @@ $('timerT').onchange=e=>Net.send({t:'timer',v:e.target.checked});
 function leave(){try{if(!Net.isHost)Net.send({t:'bye'})}catch(e){}Voice.stop();Snd.stopAll();Net.close();Net.peer=null;S=null;V=null;screen='start';show('sStart');ovOff();checkRotate();if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function enterLobby(){screen='lobby';renderLobby.k='';show('sLobby');renderLobby();Voice.hook()}
 
-function clientMsg(m){if(!m)return;if(m.t==='state'&&m.phase!=='ready')Snd.eating(false);Snd.level(m.t==='state'&&m.phase!=='lobby'?m.lv:-1,m.phase);
+function clientMsg(m){if(!m)return;if(m.t==='state'&&m.phase!=='ready')Snd.eating(false);Snd.level(m.t==='state'&&m.phase!=='lobby'?(m.arena?10+m.lv:m.lv):-1,m.phase);
  if(m.t==='deny'){if(m.to===Net.myId){leave();$('startErr').textContent=m.why}return}
  if(m.t==='hostgone'){if(!Net.isHost){leave();$('startErr').textContent='The host closed the room.'}return}
  if(m.t!=='state')return;
@@ -59,6 +60,10 @@ function charOf(id){const p=V&&V.players.find(q=>q.id===id);return p&&p.char}
 function nameOf(id){const p=V&&V.players.find(q=>q.id===id);return p?(p.id===Net.myId?'You':p.name):''}
 function posOf(id){return id===Net.myId?me:(disp[id]||(V&&V.players.find(q=>q.id===id))||null)}
 function onFx(e){const nm=nameOf(e.who),mine=e.who===Net.myId;
+ if(e.k==='st'&&mine){if(e.s==='slow'){me.slowT=e.t}else if(e.s==='slip'){me.stun=Math.max(me.stun,.85);me.vx=e.t*560;toast('Slipped on a banana!')}else if(e.s==='charm'){me.stun=Math.max(me.stun,1);me.charmT=1;me.vx=0}else if(e.s==='knock'){me.vx=e.t*680;me.vy=-430;me.ground=null;me.lad=null;me.stun=Math.max(me.stun,.35)}}
+ if(e.k==='throw')Snd.fx('throw',.7);if(e.k==='gun')Snd.fx('gun');if(e.k==='boom'){Snd.fx('boom');shake=.4}if(e.k==='kiss')Snd.fx('kiss',.7);if(e.k==='splat')Snd.fx('splat',.8);if(e.k==='thud2')Snd.fx('thud',.6);
+ if(e.k==='stomp'){Snd.fx('stomp');shake=.3}if(e.k==='lunge')Snd.fx('lunge');if(e.k==='btele')Snd.fx('btele',.6);if(e.k==='slip')Snd.fx('slip');
+ if(e.k==='bossko'){toast(e.n+' is defeated! Everyone into the portal');Snd.fx('cleared')}
  if(e.k==='got'){toast(nm+' collected '+INGN[e.i]);burst(e.who,'#f0c050');Snd.fx('collect')}
  if(e.k==='dep'){toast(nm+' added '+e.n+' to the YAL bowl');Snd.fx('deposit')}
  if(e.k==='full'){toast('6/6! The YAL is ready. Everyone hold EAT at the bowl for 10 seconds');Snd.fx('full')}
@@ -110,7 +115,7 @@ function renderLobby(){if(!V)return;const ps=V.players;const mine=ps.find(p=>p.i
    $('bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('bCopy').textContent='Copied!'},()=>{$('bCopy').textContent='Select the link above'})}}}}
 $('bReady').onclick=()=>{const mine=V&&V.players.find(p=>p.id===Net.myId);if(mine)Net.send({t:'ready',v:!mine.ready})};
 
-function renderHud(){if(!V)return;const L=LEVELS[V.lv];
+function renderHud(){if(!V)return;const L=LEVELS[V.lv];$('top').style.display=V.arena?'none':'';$('bowlbox').style.display=V.arena?'none':'';
  $('hGate').textContent='Level '+(V.lv+1)+'/5 · '+L.name;
  if(V.timer){const t=Math.max(0,Math.ceil(V.time));$('hTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');$('hTime').classList.toggle('low',t<=30)}else $('hTime').textContent='';
  $('hBuff').textContent=V.buff>1?'YAL power ×'+V.buff.toFixed(1):'';
@@ -144,13 +149,14 @@ $('bagov').addEventListener('pointerdown',e=>{if(e.target.id==='bagov')bagShow(f
 function ovSet(html){$('ovc').innerHTML=html;$('ov').classList.add('on')}
 function ovOff(){$('ov').classList.remove('on');$('ovc').dataset.k=''}
 function renderOverlay(){const ph=V.phase;const k=ph+V.lv+(V.pausedBy||'');const c=$('ovc');
- if(!['intro','paused','over','victory','cook'].includes(ph)){if($('ov').classList.contains('on'))ovOff();return}
+ if(!['intro','paused','over','victory','cook','bossintro'].includes(ph)){if($('ov').classList.contains('on'))ovOff();return}
  if(c.dataset.k===k)return;c.dataset.k=k;const host=Net.isHost;const L=LEVELS[V.lv];
  if(ph==='intro'){ovSet(`<p>Level ${V.lv+1} of 5</p><h2></h2><p class="hz"></p><p>Find the 6 ingredients, fill the YAL bowl, press EAT, then PUSH the barrier together.</p>`);c.querySelector('h2').textContent=L.name;c.querySelector('.hz').textContent=L.hazard}
+ else if(ph==='bossintro'){const B=BOSSES[V.lv];ovSet(`<p>Boss ${V.lv+1} of 5</p><img class="big" src="${A['boss_'+B.id+'_idle']||''}" alt="" style="height:160px;width:auto"><h2></h2><p class="hz"></p><p>Bite hardest when she is out of breath (BITE NOW!). Revive downed puppies.</p>`);c.querySelector('h2').textContent=B.name;c.querySelector('.hz').textContent=B.tip}
  else if(ph==='cook'){ovSet(`<img class="big steam" src="${A.yal||''}" alt=""><h2>Eating YAL…</h2><p>The whole pack eats together. YAL POWER rising!</p>`)}
  else if(ph==='paused'){ovSet(`<h2>Paused</h2><p></p><div class="row"><button class="green" id="oRes">Resume</button><button class="alt" id="oQuit">Leave game</button></div>`);c.querySelector('p').textContent='Paused by '+V.pausedBy+'. Anyone can resume.';$('oRes').onclick=()=>Net.send({t:'pause'});$('oQuit').onclick=leave}
- else if(ph==='over'){const why=V.why==='pack'?'Every puppy in the pack is down.':`Time ran out on level ${V.lv+1}.`;ovSet(`<img class="big" src="${A.yal||''}" alt="" style="filter:grayscale(.8);opacity:.7"><h2>Game over</h2><p>${why} The bowl had ${Object.keys(V.bowl).length} of 6 ingredients.</p><div class="row">${host?'<button class="red" id="oAgain">Retry level</button><button class="alt" id="oLobby">Back to lobby</button>':'<p>Waiting for the host to restart…</p>'}</div>`);
-  if(host){$('oAgain').onclick=()=>hostSetupLevel();$('oLobby').onclick=()=>toLobby()}}
+ else if(ph==='over'){const why=V.why==='boss'?`${BOSSES[V.lv].name} knocked out the whole pack.`:V.why==='pack'?'Every puppy in the pack is down.':`Time ran out on level ${V.lv+1}.`;ovSet(`<img class="big" src="${A.yal||''}" alt="" style="filter:grayscale(.8);opacity:.7"><h2>Game over</h2><p>${why} The bowl had ${Object.keys(V.bowl).length} of 6 ingredients.</p><div class="row">${host?'<button class="red" id="oAgain">Retry level</button><button class="alt" id="oLobby">Back to lobby</button>':'<p>Waiting for the host to restart…</p>'}</div>`);
+  if(host){$('oAgain').onclick=()=>V.arena?hostSetupArena():hostSetupLevel();$('oLobby').onclick=()=>toLobby()}}
  else if(ph==='victory'){ovSet(`<img class="big" src="${A.yal||''}" alt=""><h2>Freedom!</h2><p>The Sanctuary doors grind open onto the sunrise and a warm meadow valley. The pack made it together.</p><div class="row">${host?'<button class="green" id="oAgain">Play again</button><button class="alt" id="oLobby">Back to lobby</button>':'<p>Waiting for the host…</p>'}</div>`);
   if(host){$('oAgain').onclick=()=>hostStartGame();$('oLobby').onclick=()=>toLobby()}}}
 
@@ -182,11 +188,11 @@ canvas.addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)retu
 const endStick=e=>{if(stick&&e.pointerId===stick.id){stick=null;$('stick').style.display='none'}};
 canvas.addEventListener('pointerup',endStick);canvas.addEventListener('pointercancel',endStick);
 addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')document.body.classList.add('touch')},{passive:true});
-function atLadder(){if(!V)return false;if(me.lad)return true;const Lw=prepLevel(V.lv);return Lw.ladders.some(l=>Math.abs(me.x-l[0])<26&&me.y>l[1]+4&&me.y<=l[2]+4)}
+function atLadder(){if(!V)return false;if(me.lad)return true;const Lw=cW();return Lw.ladders.some(l=>Math.abs(me.x-l[0])<26&&me.y>l[1]+4&&me.y<=l[2]+4)}
 
 // ---- the single right-hand button: REVIVE > COLLECT > ADD > EAT > PUSH > LEVER > BARK
 function mainMode(){if(!V||!LIVE.includes(V.phase))return{m:'bark',label:'BARK'};const mine=V.players.find(p=>p.id===Net.myId);if(!mine||mine.down)return{m:'none',label:'DOWN'};
- const Lw=prepLevel(V.lv),fy=me.y-30;
+ const Lw=cW(),fy=me.y-30;
  const dn=V.players.find(p=>p.down&&p.id!==Net.myId&&Math.hypot((disp[p.id]||p).x-me.x,(disp[p.id]||p).y-me.y)<120);
  if(dn)return{m:'revive',label:'REVIVE',hold:true,who:dn.id};
  if(V.phase==='play'){for(const it of V.items){if(it.holder||it.inBowl||it.type!=='dig'||it.dig>=DIG_T)continue;if(Math.hypot(me.x-it.x,fy-it.y)<110)return{m:'dig',label:'DIG',hold:true,dg:it.id,t:it.dig}}
@@ -224,7 +230,7 @@ let lastH=performance.now();
 setInterval(()=>{const now=performance.now();let dt=Math.min(1.5,(now-lastH)/1000);lastH=now;if(!(S&&Net.isHost))return;while(dt>0){const h=Math.min(dt,.05);hostTick(h);dt-=h}hostPush(false)},30);
 const hostClock=()=>performance.now()/1000+clockOff;
 
-function gameFrame(dt){const Lw=prepLevel(V.lv);const mine=V.players.find(p=>p.id===Net.myId);const clock=hostClock();
+function gameFrame(dt){const Lw=cW();const mine=V.players.find(p=>p.id===Net.myId);const clock=hostClock();
  if(elevDisp==null)elevDisp=V.elevY;if(V.elevY!=null){const d=V.elevY-elevDisp;elevDisp+=Math.sign(d)*Math.min(Math.abs(d),Math.max(240*dt,Math.abs(d)*.2))}
  const env={buff:V.buff,cleared:V.cleared,wind:Lw.wind&&windOn(clock)&&['play','ready','push'].includes(V.phase),movers:moverRects(Lw,clock,elevDisp)};
  const down=mine&&mine.down,rot=$('rotate').classList.contains('on'),bag=$('bagov').classList.contains('on');
@@ -236,9 +242,10 @@ function gameFrame(dt){const Lw=prepLevel(V.lv);const mine=V.players.find(p=>p.i
   if(stick){inp.ix=Math.abs(stick.dx)>.3?Math.sign(stick.dx):0;inp.up=stick.dy<-.55?1:0;inp.down=stick.dy>.6?1:0;inp.run=Math.abs(stick.dx)>.95?1:0}
   inp.jump=jumpQ&&!bag?1:0}
  jumpQ=false;
- if(mine&&!down){let rem=dt;while(rem>0){const h=Math.min(rem,1/120);stepPup(me,inp,h,Lw,env);inp.jump=0;rem-=h}
+ const px0=me.x;if(mine&&!down){let rem=dt;while(rem>0){const h=Math.min(rem,1/120);stepPup(me,inp,h,Lw,env);inp.jump=0;rem-=h}
   if(me.jumped){me.jumped=0;Snd.fx('jump',.7)}
-  if(me.fell){me.fell=0;if(mine.inv.length)Net.send({t:'fell'})}}
+  if(me.fell){me.fell=0;if(mine.inv.length)Net.send({t:'fell'})}
+  if(me.slowT>0){me.slowT-=dt;me.x=px0+(me.x-px0)*.45}if(me.charmT>0)me.charmT-=dt}
  else if(down){me.anim='down'}
  if(Lw.icicles.length&&V.icicles&&!down)for(const c of V.icicles){const sp=Lw.icicles[c.k];const age=clock-c.t0;if(age>1.2&&age<1.6&&!lastIceHit[c.t0]){if(Math.abs(me.x-sp.x)<40&&Math.abs(me.y-sp.f)<70){lastIceHit[c.t0]=1;me.stun=1.3;toast('Bonk! An icicle hit you')}}}
  const pushing=mainHeld&&(M.m==='push')&&!down;
@@ -275,12 +282,13 @@ function obsSprite(Lw){const k=Lw.i;if(obsCache[k])return obsCache[k];const im=I
  x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(c.width/2,c.height/2,Math.min(c.width,c.height)*.3,c.width/2,c.height/2,Math.max(c.width,c.height)*.62);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
  return obsCache[k]=c}
 function draw(clock,Lw,env,pushing){const cw=canvas.width,chh=canvas.height,d=Math.min(devicePixelRatio||1,2);
- const viewH=clamp(chh/d*1.6,900,1150);const sc=Math.max(chh/viewH,chh/Lw.H,cw/Lw.W);TS=d/sc;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const viewH=clamp(chh/d*1.6,900,1150);const sc=Lw.arena?Math.min(cw/Lw.W,chh/Lw.H):Math.max(chh/viewH,chh/Lw.H,cw/Lw.W);TS=d/sc;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const vw=cw/sc,vh=chh/sc;
  const tx=me.x-vw/2,ty=me.y-vh*.58;draw.cx=draw.cx==null?tx:draw.cx+(tx-draw.cx)*.15;draw.cy=draw.cy==null?ty:draw.cy+(ty-draw.cy)*.15;
- const cx=clamp(draw.cx,0,Math.max(0,Lw.W-vw)),cy=clamp(draw.cy,0,Math.max(0,Lw.H-vh));
+ const cx=Lw.arena?(Lw.W-vw)/2:clamp(draw.cx,0,Math.max(0,Lw.W-vw)),cy=Lw.arena?(Lw.H-vh)/2:clamp(draw.cy,0,Math.max(0,Lw.H-vh));
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10151c';ctx.fillRect(0,0,cw,chh);
  ctx.setTransform(sc,0,0,sc,-cx*sc,-cy*sc);
+ if(Lw.arena){drawArenaBg(clock,Lw);if(V.boss)drawBoss(V.boss,clock)}else{
  const im=IMG.lv[Lw.i],L=LEVELS[Lw.i];
  if(im.complete&&im.naturalWidth){if(L.crop)ctx.drawImage(im,0,L.crop[0],1344,L.crop[1]-L.crop[0],0,0,Lw.W,Lw.H);else ctx.drawImage(im,0,0,Lw.W,Lw.H)}
  const o=Lw.obs,os=obsSprite(Lw);
@@ -301,15 +309,17 @@ function draw(clock,Lw,env,pushing){const cw=canvas.width,chh=canvas.height,d=Ma
  ING.forEach((i,k)=>{const a=Math.PI+k*Math.PI/5,x=B.x+Math.cos(a)*120,y=B.y-40+Math.sin(a)*70;ctx.save();ctx.globalAlpha=V.bowl[i.id]?1:.35;ctx.fillStyle='#fbf3df';ctx.strokeStyle='#3a2a1d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();ctx.translate(x-18,y-18);drawIng(ctx,i.id,36);ctx.restore()});
  if(['ready','cook','push','cleared'].includes(V.phase))for(let i=0;i<3;i++){const ph=(clock*.8+i/3)%1;ctx.strokeStyle=`rgba(255,255,255,${.7*(1-ph)})`;ctx.lineWidth=6;ctx.beginPath();const bx=B.x-40+i*40,by=B.y-40-ph*120;ctx.moveTo(bx,by+30);ctx.quadraticCurveTo(bx-14,by+15,bx,by);ctx.quadraticCurveTo(bx+14,by-15,bx,by-30);ctx.stroke()}
  tagAt(V.phase==='ready'?'YAL ready: everyone hold EAT (10s)':V.phase==='cook'?'Eating YAL…':['push','cleared'].includes(V.phase)?'YAL eaten!':'YAL bowl '+nb+'/6',B.x,B.y+70,nb===6?'#5f8f3e':'#fbf3df',nb===6?'#fff':'#3a2a1d',17);
- drawPuzzles(Lw,clock);
+ drawPuzzles(Lw,clock);}
  for(const e of V.foes||[])drawFoe(e,disp['f'+e.id]||e,clock);
  const aura=['push','cleared','cook'].includes(V.phase);
  const ents=V.players.map(p=>({p,pos:p.id===Net.myId?me:(disp[p.id]||p)})).sort((a,b)=>(a.p.id===Net.myId)-(b.p.id===Net.myId));
  for(const e of ents)drawPup(e.p,e.pos,clock,aura);
+ if(Lw.arena)drawArenaFg(clock,Lw);
+ if(me.charmT>0){ctx.fillStyle='#ff4a6a';ctx.font='700 30px Fredoka';ctx.textAlign='center';for(let i=0;i<3;i++)ctx.fillText('♥',me.x+Math.cos(clock*5+i*2.1)*40,me.y-130+Math.sin(clock*5+i*2.1)*10)}
  for(const r of rings){ctx.strokeStyle=`rgba(255,250,230,${1-r.t/.8})`;ctx.lineWidth=5;for(const k of[0,.18]){const rad=20+(r.t+k)*220;ctx.beginPath();ctx.arc(r.x,r.y,rad,-.9,.9);ctx.stroke();ctx.beginPath();ctx.arc(r.x,r.y,rad,Math.PI-.9,Math.PI+.9);ctx.stroke()}}
  for(const r of biteFx){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(r.x,r.y,26+r.t*60,-.8,.8);ctx.stroke();ctx.beginPath();ctx.arc(r.x,r.y,26+r.t*60,Math.PI-.8,Math.PI+.8);ctx.stroke()}
  for(const q of parts){ctx.globalAlpha=Math.max(0,q.l);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,6,0,7);ctx.fill()}ctx.globalAlpha=1;
- if(!V.cleared){const px=(o.x0+o.x1)/2,py=o.y0-30;
+ if(!V.cleared&&!Lw.arena){const o=Lw.obs;const px=(o.x0+o.x1)/2,py=o.y0-30;
   if(V.phase==='play'||V.phase==='ready'){if(weakT>0)tagAt('[WEAK - NEED YAL POWER!]',px,py,'#b8322a','#fff',22);else tagAt(Lw.obsName,px,py,'#3a2a1d','#fbf3df',16)}
   else if(V.phase==='push'){tagAt('[PUSH TOGETHER!] '+V.pushN+'/'+V.pushTot+' pushing',px,py,'#e0a43a','#3a2a1d',22);
    ctx.fillStyle='rgba(0,0,0,.5)';rr(px-130,py+22,260,20,10);ctx.fill();ctx.fillStyle='#f0c050';rr(px-128,py+24,256*V.push,16,8);ctx.fill()}}
@@ -318,6 +328,7 @@ function draw(clock,Lw,env,pushing){const cw=canvas.width,chh=canvas.height,d=Ma
  if(Lw.i===0||Lw.i===1||Lw.i===3)drawSnow(clock,cw,chh,d,env.wind?1:Lw.i===3?.4:0);
  if(Lw.thin){ctx.fillStyle='rgba(220,230,245,.12)';ctx.fillRect(0,0,cw,chh)}
  if(env.wind){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2*d;for(let i=0;i<26;i++){const y=((i*137)%chh),x=(cw-((clock*900*d+i*311)%(cw+400*d)));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+120*d,y-6*d);ctx.stroke()}}
+ drawBossBar(cw,d);
  if(flash>0){ctx.fillStyle=`rgba(184,50,42,${flash})`;ctx.fillRect(0,0,cw,chh)}
  if(V.phase==='play'){for(const it of V.items){if(it.holder||it.inBowl||!it.found||!cUnlocked(it))continue;pointer(it,cx,cy,sc,d,c2=>{drawIng(c2,it.id,28*d)})}
   const mine=V.players.find(p=>p.id===Net.myId);if(mine&&mine.inv.length)pointer(Lw.bowl,cx,cy,sc,d,c2=>{if(IMG.yal.complete)c2.drawImage(IMG.yal,-2*d,0,32*d,28*d)})}
@@ -345,7 +356,7 @@ function drawItemIcon(it,clock,show){const b=Math.sin(clock*3+it.x)*5;
 function drawPuzzles(Lw,clock){
  for(let k=0;k<(V.decoys||[]).length;k++){const d=V.decoys[k];if(d.dig<DIG_T){drawMound(d.x,d.y,d.dig,clock);if(near(d.x,d.y,130))tagAt(d.dig>0?'Digging…':'Something buried? Hold DIG',d.x,d.y-40,'#3a2a1d','#fbf3df',12)}}
  for(const it of V.items){if(it.inBowl||it.holder)continue;
-  if(it.type==='cage'){const pl=Lw.items[it.id].plates;pl.forEach((q,k)=>{drawPlate(q,it.open||(it.plates&&it.plates[k]));if(near(q.x,q.y,140)&&!it.open)tagAt('Pressure plate',q.x,q.y+22,'#3a2a1d','#fbf3df',12)})}
+  if(it.type==='cage'){const pl=(Lw.items[it.id]&&Lw.items[it.id].plates)||[];pl.forEach((q,k)=>{drawPlate(q,it.open||(it.plates&&it.plates[k]));if(near(q.x,q.y,140)&&!it.open)tagAt('Pressure plate',q.x,q.y+22,'#3a2a1d','#fbf3df',12)})}
   if(it.thief!=null){continue}
   const seen=it.found||near(it.x,it.y,260);
   if(it.type==='dig'&&it.dig<DIG_T){drawMound(it.x,it.y,it.dig,clock);if(near(it.x,it.y,130))tagAt(it.dig>0?'Digging…':'Something buried? Hold DIG',it.x,it.y-40,'#3a2a1d','#fbf3df',12);continue}
@@ -408,4 +419,4 @@ function clamp(v,a,b){return v<a?a:v>b?b:v}
 function fromHash(){const m=/^#room-([A-Z0-9]{3,6})(-tabs)?$/i.exec(location.hash);if(!m)return;const code=m[1].toUpperCase();
  if(m[2]){$('tabCode').value=code}else{$('joinCode').value=code;$('startErr').textContent='You were invited to room '+code+'. Type your name and press Join.';try{$('nick').focus()}catch(e){}}}
 fromHash();addEventListener('hashchange',fromHash);
-window.THE_ENIKS.debug={get state(){return S},get view(){return V},me,Net,addBot,hostStartGame,toLobby,prepLevel,hostSetupLevel,mainMode,setLevel(n){S.lv=n;hostSetupLevel()},snd(){return {bufs:[Snd._bufs.bark.length,Snd._bufs.angry.length],ac:AC&&AC.state,eat:Snd._eat,eatPlaying:!!Snd._eatSrc,lv:Snd._lv,mus:!!Snd._mt,amb:Snd._amb.length}}};
+window.THE_ENIKS.debug={get state(){return S},get view(){return V},me,Net,addBot,hostStartGame,toLobby,prepLevel,hostSetupLevel,hostSetupArena,mainMode,setLevel(n){S.lv=n;hostSetupLevel()},snd(){return {bufs:[Snd._bufs.bark.length,Snd._bufs.angry.length],ac:AC&&AC.state,eat:Snd._eat,eatPlaying:!!Snd._eatSrc,lv:Snd._lv,mus:!!Snd._mt,amb:Snd._amb.length}}};

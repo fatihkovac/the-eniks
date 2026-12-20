@@ -44,6 +44,15 @@ const FX={
  down(v){tone(560,.9,{type:'triangle',to:150,slide:.85,v:.22*v});tone(280,.9,{to:75,slide:.85,v:.15*v})},
  revive(v){[392,523,659,784,1047].forEach((f,i)=>tone(f,.35,{type:'triangle',v:.18*v,at:i*.07}))},
  jump(v){tone(260,.14,{to:520,slide:.12,v:.1*v,type:'triangle'})},
+ throw(v){noise(.18,{f:900,to:2400,q:2,v:.18*v,a:.03})},
+ gun(v){noise(.09,{ft:'highpass',f:900,v:.55*v});tone(160,.12,{to:60,type:'square',v:.15*v,lp:1200});noise(.25,{ft:'lowpass',f:700,v:.12*v,at:.03})},
+ boom(v){noise(1.1,{ft:'lowpass',f:500,to:90,v:.7*v,a:.01});tone(70,.8,{to:30,v:.5*v})},
+ kiss(v){tone(900,.12,{to:1600,v:.15*v,type:'triangle'});noise(.05,{ft:'highpass',f:3000,v:.2*v,at:.1})},
+ splat(v){noise(.22,{ft:'lowpass',f:900,to:200,v:.4*v});tone(200,.12,{to:90,v:.2*v})},
+ stomp(v){noise(.4,{ft:'lowpass',f:220,v:.6*v});tone(80,.35,{to:40,v:.5*v})},
+ lunge(v){noise(.35,{f:500,to:1800,q:1.5,v:.25*v,a:.05});tone(400,.3,{to:900,type:'triangle',v:.1*v})},
+ btele(v){tone(140,.5,{type:'sawtooth',to:110,v:.1*v,lp:700,a:.08})},
+ slip(v){tone(500,.35,{to:1400,type:'triangle',v:.18*v});noise(.3,{f:2000,v:.1*v})},
  hurtfoe(v){tone(420,.12,{to:300,type:'square',v:.05*v,lp:1500})}
 };
 // ---- ambience per level and gentle generative music
@@ -53,7 +62,8 @@ const MUS=[
  {bpm:64, root:40,chords:[[0,3,7],[1,5,8],[0,3,7],[-2,1,5]],wave:'sine'},         // cave: dark E minor
  {bpm:92, root:43,chords:[[0,4,7],[-2,2,5],[5,9,12],[0,4,7]],wave:'triangle'},     // windy peaks: G
  {bpm:70, root:48,chords:[[0,4,7,11],[5,9,12,16],[-3,0,4,7],[2,5,9,12]],wave:'sine'}, // summit: airy C maj7
- {bpm:96, root:48,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]],wave:'triangle'}];   // lobby
+ {bpm:96, root:48,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]],wave:'triangle'},   // lobby
+ {bpm:128,root:45,chords:[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],wave:'sawtooth'}];   // boss
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const Snd={_lv:null,_ph:null,_amb:[],_mt:null,_next:0,_step:0,_eat:false,_dig:null,_dripT:null,
  _apply(){if(!AC)return;const t=AC.currentTime;sGain.gain.setTargetAtTime(SET.sound?1:0,t,.05);amGain.gain.setTargetAtTime(SET.sound?1:0,t,.2);muGain.gain.setTargetAtTime(SET.music?1:0,t,.2);
@@ -84,7 +94,7 @@ const Snd={_lv:null,_ph:null,_amb:[],_mt:null,_next:0,_step:0,_eat:false,_dig:nu
    s.connect(fl);fl.connect(g);g.connect(sGain);s.start();lfo.start();this._dig={s,lfo}}
   else if(!on&&this._dig){try{this._dig.s.stop();this._dig.lfo.stop()}catch(e){}this._dig=null}},
  level(lv,ph){if(lv===this._lv&&(ph==='ready'||ph==='push')===(this._ph==='ready'||this._ph==='push'))return;const changed=lv!==this._lv;this._lv=lv;this._ph=ph;if(!AC)return;
-  if(changed){this._stopAmb();if(lv>=0)this._startAmb(lv)}this._music(lv<0?5:lv)},
+  if(changed){this._stopAmb();if(lv>=0)this._startAmb(lv%10)}this._music(lv<0?5:lv>=10?6:lv)},
  _resume(){if(this._lv!==null){const lv=this._lv;this._lv=null;this.level(lv,this._ph)}},
  _stopAmb(){for(const n of this._amb){try{n.stop?n.stop():0;n.g&&n.g.gain.setTargetAtTime(0,AC.currentTime,.4)}catch(e){}}this._amb=[];clearInterval(this._dripT);this._dripT=null},
  _wind(base,amt,rate,vol,q){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=base;fl.Q.value=q||.7;

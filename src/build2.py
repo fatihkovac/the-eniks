@@ -10,7 +10,11 @@ for i in range(1,6): A[f'level{i}']=enc(Image.open(f'/home/user/work/clean/LEVEL
 A['eatSound']='data:audio/mpeg;base64,'+base64.b64encode(open('/mnt/project-files/game/audio/YAL_EATING_SOUND.mp3','rb').read()).decode()
 import glob,os
 for f in sorted(glob.glob('/home/user/work/sfx/*.wav')): A['sfx_'+os.path.basename(f)[:-4]]='data:audio/wav;base64,'+base64.b64encode(open(f,'rb').read()).decode()
-main=open('main_head.js').read()+open('audio.js').read()+open('client.js').read()
+import json as _j
+for f in sorted(glob.glob('/home/user/work/boss/*_idle.png')+glob.glob('/home/user/work/boss/*_atk.png')):
+  n=os.path.basename(f)[:-4];A['boss_'+n]=enc(Image.open(f),88)
+banc={'boss_'+k:v for k,v in _j.load(open('/home/user/work/boss/meta.json')).items()}
+main=open('main_head.js').read()+open('boss.js').read()+open('audio.js').read()+open('client.js').read().replace('/*BOSSDRAW*/',open('bossdraw.js').read().replace('/*BANC*/{}',_j.dumps(banc)))
 main=main.replace('/*ING*/',open('ing.js').read()).replace('/*NET*/',open('net.js').read())
 s=open('shell.html').read().replace('/*ASSETS*/','window.ASSETS='+json.dumps(A)+';').replace('/*MAIN*/',main)
 open('index.html','w').write(s);print(len(s))

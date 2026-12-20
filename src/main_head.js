@@ -149,7 +149,7 @@ function stepPup(p,inp,dt,Lw,env){
 let S=null;
 const FOE={rat:{hp:40,dmg:7,sp:130,name:'Rat'},cat:{hp:70,dmg:10,sp:150,name:'Cat'},fox:{hp:100,dmg:13,sp:165,name:'Fox'}};
 const BITE_DMG=34,REACH=95,REVIVE_T=5,EAT_T=10,DIG_T=4,CRATE_T=3;
-function newHostState(){return{phase:'lobby',players:{},order:[],lv:0,time:0,timer:false,buff:1,items:[],bowl:{},pausedBy:null,countdown:0,clock:0,push:0,cleared:false,elevY:null,elevUp:false,icicles:[],foes:[],revive:{},decoys:[],fx:[]}}
+function newHostState(){return{phase:'lobby',players:{},order:[],lv:0,time:0,timer:false,buff:1,items:[],bowl:{},pausedBy:null,countdown:0,clock:0,push:0,cleared:false,elevY:null,elevUp:false,icicles:[],foes:[],revive:{},decoys:[],fx:[],arena:false,boss:null,shots:[],zones:[],tele:[]}}
 function hostAddPlayer(id,name,bot){if(S.players[id])return true;if(S.order.length>=5)return false;
  S.players[id]={id,name:(name||'Puppy').slice(0,14),char:null,ready:false,bot:!!bot,x:0,y:0,face:1,anim:'idle',inv:[],spawn:0,pushing:false,stun:0,hp:100,down:false,calm:9,rv:null,mx:0,my:0};S.order.push(id);return true}
 function returnItems(p){for(const it of S.items)if(it.holder===p.id)it.holder=null;p.inv=[]}
@@ -158,10 +158,10 @@ function hostRemovePlayer(id){const p=S.players[id];if(!p)return;returnItems(p);
  if(S.phase!=='lobby'&&!S.order.some(i=>!S.players[i].bot))toLobby();hostPush(true)}
 function freeChar(){const used=new Set(Object.values(S.players).map(p=>p.char));return CHARS.find(c=>!used.has(c.id))}
 const botNames=['Biscuit','Mochi','Pepper','Noodle','Waffle'];
-const LIVE=['play','ready','push','cleared'];
+const LIVE=['play','ready','push','cleared','boss','bosswin'];
 function nearBowl(p,Lw,r){return Math.hypot(p.x-Lw.bowl.x,(p.y-30)-Lw.bowl.y)<(r||170)}
 function hostMsg(from,m){
- if(!S||!m||typeof m!=='object')return;const p=S.players[from];const Lw=S.phase!=='lobby'?prepLevel(S.lv):null;
+ if(!S||!m||typeof m!=='object')return;const p=S.players[from];const Lw=S.phase!=='lobby'?curW():null;
  switch(m.t){
  case 'hello':{if(!p){if(S.phase!=='lobby'){Net._t.toAll({t:'deny',to:from,why:'That game already started. Wait for the next round.'});return}
    if(!hostAddPlayer(from,String(m.name||'Puppy'))){Net._t.toAll({t:'deny',to:from,why:'The room is full (5 puppies).'});return}}hostPush(true);break}
@@ -185,13 +185,13 @@ function hostCollect(p,id){const it=S.items.find(i=>i.id===id);if(!it||it.holder
 function hostDeposit(p){const Lw=prepLevel(S.lv);if(!nearBowl(p,Lw))return;let n=0;
  for(const id of [...p.inv]){if(S.bowl[id])continue;S.bowl[id]=p.id;const it=S.items.find(i=>i.id===id);it.inBowl=true;it.holder=null;p.inv=p.inv.filter(x=>x!==id);n++}
  if(n){fx({k:'dep',who:p.id,n});if(Object.keys(S.bowl).length===6){S.phase='ready';for(const q of Object.values(S.players)){q.eat=0;q.ate=false}fx({k:'full'})}hostPush(true)}}
-function hostBite(p){let best=null,bd=1e9;for(const e of S.foes){if(e.hp<=0)continue;const dx=e.x-p.x,dy=e.y-p.y;const d=Math.abs(dx);if(d<115&&Math.abs(dy)<90&&d<bd){bd=d;best=e}}
+function hostBite(p){if(S.arena){if(!bossBite(p))fx({k:'bite',who:p.id,hit:false});return}let best=null,bd=1e9;for(const e of S.foes){if(e.hp<=0)continue;const dx=e.x-p.x,dy=e.y-p.y;const d=Math.abs(dx);if(d<115&&Math.abs(dy)<90&&d<bd){bd=d;best=e}}
  fx({k:'bite',who:p.id,hit:!!best});if(!best)return;
  best.hp-=BITE_DMG;best.stag=.45;best.x+=Math.sign(best.x-p.x||1)*40;if(best.hp<=0){best.hp=0;best.dead=1.2;fx({k:'foeko',n:FOE[best.k].name,who:p.id});const it=S.items.find(i=>i.thief===best.id);if(it){it.thief=null;it.x=best.x;it.y=best.y-40;it.found=true;fx({k:'drop',i:it.id})}}hostPush(true)}
 function fx(e){S.fx.push(e)}
 function hostStartGame(){S.lv=0;S.buff=1;hostSetupLevel()}
 function surfaceAt(Lw,x,hint){let best=null;const c=[...groundsAt(Lw,x)];for(const pl of Lw.plats)if(x>=pl[0]&&x<=pl[1])c.push(pl[2]);for(const y of c)if(best===null||Math.abs(y-hint)<Math.abs(best-hint))best=y;return best}
-function hostSetupLevel(){const Lw=prepLevel(S.lv);S.phase='intro';S.intro=3.4;S.time=360;S.bowl={};S.push=0;S.cleared=false;S.elevUp=false;S.elevY=Lw.elev?Lw.elev.down:null;S.icicles=[];S.iceT=2;S.revive={};
+function hostSetupLevel(){const Lw=prepLevel(S.lv);S.arena=false;S.boss=null;S.shots=[];S.zones=[];S.tele=[];S.phase='intro';S.intro=3.4;S.time=360;S.bowl={};S.push=0;S.cleared=false;S.elevUp=false;S.elevY=Lw.elev?Lw.elev.down:null;S.icicles=[];S.iceT=2;S.revive={};
  S.items=ING.map(i=>{const d=Lw.items[i.id];const it={id:i.id,type:d.type,holder:null,inBowl:false,found:false,dig:0,open:false,crate:0,thief:null,x:d.x||0,y:d.y||0};if(d.type==='thief')it.thief=d.foe;return it});S.botWait=12;
  S.decoys=Lw.decoys.map(q=>({x:q.x,y:q.y,dig:0}));
  S.foes=Lw.foes.map((f,k)=>{const x=(f.x0+f.x1)/2;return{id:k,k:f.k,x,y:surfaceAt(Lw,x,f.y)||f.y,hp:FOE[f.k].hp*(Lw.items&&Object.values(Lw.items).some(q=>q.type==='thief'&&q.foe===k)?1.4:1),max:FOE[f.k].hp*(Object.values(Lw.items).some(q=>q.type==='thief'&&q.foe===k)?1.4:1),dir:1,cd:0,stag:0,x0:f.x0,x1:f.x1,hy:f.y}});
@@ -204,12 +204,14 @@ function hostTick(dt){
  if(S.phase==='lobby'){const ps=S.order.map(i=>S.players[i]);const all=ps.length>0&&ps.every(p=>p.char&&p.ready)&&ps.some(p=>!p.bot);
   if(all){if(!S.countdown)S.countdown=3.01;S.countdown-=dt;if(S.countdown<=0){S.countdown=0;hostStartGame()}}else S.countdown=0;return}
  if(S.phase==='paused'||S.phase==='over'||S.phase==='victory'||S.rotPause)return;
- S.clock+=dt;const Lw=prepLevel(S.lv);const ps=S.order.map(i=>S.players[i]);
+ S.clock+=dt;const Lw=curW();const ps=S.order.map(i=>S.players[i]);
  if(Lw.elev){const tgt=S.elevUp?Lw.elev.up:Lw.elev.down;const d=tgt-S.elevY;S.elevY+=Math.sign(d)*Math.min(Math.abs(d),240*dt)}
  if(S.phase==='intro'){S.intro-=dt;if(S.intro<=0)S.phase='play';return}
+ if(S.phase==='bossintro'){S.intro-=dt;if(S.intro<=0)S.phase='boss';return}
  botsTick(dt,Lw);foesTick(dt,Lw);reviveTick(dt);
  for(const p of ps){p.calm+=dt;if(!p.down&&p.calm>4&&p.hp<100)p.hp=Math.min(100,p.hp+dt*3);p.justHit=false}
- if(ps.length&&ps.every(p=>p.down)){S.phase='over';S.why='pack';hostPush(true);return}
+ if(ps.length&&ps.every(p=>p.down)){S.phase='over';S.why=S.arena?'boss':'pack';hostPush(true);return}
+ if(S.arena){bossTick(dt,ps);if(S.phase==='bosswin'){S.winT-=dt;const up=ps.filter(p=>!p.down);if(S.winT<=0||(S.winT<13&&up.length&&up.every(p=>Math.abs(p.x-Lw.portal.x)<110)))bossFinish()}return}
  puzzlesTick(dt,Lw,ps);
  if(S.phase==='ready'){for(const p of ps){if(p.down||p.ate)continue;if(p.eating&&nearBowl(p,Lw,200)){p.eat+=dt;if(p.eat>=EAT_T){p.ate=true;p.hp=100;fx({k:'ate',who:p.id})}}}
   const up=ps.filter(p=>!p.down);if(up.length&&up.every(p=>p.ate)){S.buff=+(S.buff+0.1).toFixed(2);S.phase='push';fx({k:'eaten'})}}
@@ -219,7 +221,7 @@ function hostTick(dt){
   if(up.length&&pushing.length===up.length)S.push+=dt/2.6;else S.push=Math.max(0,S.push-dt*.25);
   if(S.push>=1){S.push=1;S.phase='cleared';S.cleared=true;S.clearT=7;fx({k:'cleared'})}}
  if(S.phase==='cleared'){S.clearT-=dt;
-  if(S.clearT<=0||(S.clearT<5&&ps.every(p=>p.down||p.x>Lw.obs.x0+60))){if(S.lv>=LEVELS.length-1){S.phase='victory';hostPush(true)}else{S.lv++;hostSetupLevel()}}}}
+  if(S.clearT<=0||(S.clearT<5&&ps.every(p=>p.down||p.x>Lw.obs.x0+60))){hostSetupArena()}}}
 function puzzlesTick(dt,Lw,ps){const up=ps.filter(p=>!p.down);
  for(const it of S.items){if(it.inBowl||it.holder)continue;
   if(!it.found&&it.thief==null&&up.some(p=>Math.hypot(p.x-it.x,p.y-30-it.y)<200)){it.found=true}
@@ -254,6 +256,7 @@ function helpTarget(p,Lw){const hum=S.order.map(i=>S.players[i]).filter(q=>!q.bo
 function botsTick(dt,Lw){const ps=S.order.map(i=>S.players[i]);if(S.phase==='play'&&S.botWait>0)S.botWait-=dt;
  for(const id of S.order){const p=S.players[id];if(!p.bot)continue;if(p.down){p.anim='down';continue}let tx=p.x,ty=p.y;p.pushing=false;p.rv=null;p.dg=null;p.cr=null;
   p.bcd=(p.bcd||0)-dt;const foe=S.foes.find(e=>e.hp>0&&Math.abs(e.x-p.x)<100&&Math.abs(e.y-p.y)<80);if(foe&&p.bcd<=0){p.bcd=.6;p.face=Math.sign(foe.x-p.x)||1;hostBite(p)}
+  if(S.arena){botArena(p,dt,ps);continue}
   const downed=ps.find(q=>q.down&&q.id!==id);
   if(downed&&(S.phase==='play'||S.phase==='ready'||S.phase==='push')){tx=downed.x-40;ty=downed.y;if(Math.hypot(tx-p.x,ty-p.y)<20){p.rv=downed.id;p.anim='idle';continue}}
   else if(S.phase==='play'&&helpTarget(p,Lw)){const t=helpTarget(p,Lw);tx=t.x;ty=t.y;if(Math.hypot(tx-p.x,ty-p.y)<20){if(t.cr)p.cr=t.cr;if(t.dg)p.dg=t.dg;p.anim='idle';continue}}
@@ -276,6 +279,6 @@ function hostPush(now){if(!S)return;const t=performance.now();if(!now&&t-lastPus
  const snap={t:'state',phase:S.phase,lv:S.lv,time:S.time,timer:S.timer,buff:S.buff,clock:S.clock,pausedBy:S.pausedBy,countdown:S.countdown,push:S.push,pushN:S.pushN||0,pushTot:S.pushTot||0,cleared:S.cleared,elevY:S.elevY,icicles:S.icicles,why:S.why,
   players:S.order.map(id=>{const p=S.players[id];return{id,name:p.name,char:p.char,ready:p.ready,bot:p.bot,x:Math.round(p.x),y:Math.round(p.y),face:p.face,anim:p.anim,inv:p.inv,spawn:p.spawn,pushing:p.pushing,stun:p.stun>0,hp:Math.round(p.hp),down:p.down,eat:+(p.eat||0).toFixed(1),ate:!!p.ate,mic:!!p.mic}}),decoys:S.decoys,
   foes:S.foes.filter(e=>e.hp>0||e.dead>0).map(e=>({id:e.id,k:e.k,x:Math.round(e.x),y:Math.round(e.y),hp:e.hp,max:e.max,dir:e.dir,bite:e.bite>0,stag:e.stag>0})),
-  revive:rv,items:S.items,bowl:S.bowl,fx:S.fx,code:Net.code,kind:Net.kind};
+  revive:rv,arena:!!S.arena,boss:bossSnap(),shots:(S.shots||[]).map(q=>({id:q.id,k:q.k,x:Math.round(q.x),y:Math.round(q.y),vx:Math.round(q.vx),vy:Math.round(q.vy),sub:q.sub,fuse:q.landed?+q.fuse.toFixed(2):null,r:q.r})),zones:(S.zones||[]).map(z=>({k:z.k,x:Math.round(z.x),r:z.r,t:+z.t.toFixed(2),T:z.T})),tele:(S.tele||[]).map(q=>Object.assign({},q,{t:+q.t.toFixed(2)})),items:S.items,bowl:S.bowl,fx:S.fx,code:Net.code,kind:Net.kind};
  S.fx=[];Net.broadcast(snap)}
 
