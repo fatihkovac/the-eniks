@@ -31,7 +31,7 @@ async function startHost(kind,code){wire();S=newHostState();const n=getNick();
 async function startJoin(kind,code){wire();S=null;const n=getNick();$('startErr').textContent='Joining room '+code+'…';
  try{if(kind==='tabs')await tTabs(code,false);else await tOnline(code,false)}catch(e){Net.close();$('startErr').textContent=String(e);return}
  $('startErr').textContent='';Net.send({t:'hello',name:n});enterLobby()}
-function addBot(){if(!S||S.order.length>=5||S.phase!=='lobby')return;const id='bot'+rid();const c=freeChar();hostAddPlayer(id,botNames[S.order.length%5],true);S.players[id].char=c.id;S.players[id].ready=true;hostPush(true)}
+function addBot(){if(Net.kind!=='local')return;if(!S||S.order.length>=5||S.phase!=='lobby')return;const id='bot'+rid();const c=freeChar();hostAddPlayer(id,botNames[S.order.length%5],true);S.players[id].char=c.id;S.players[id].ready=true;hostPush(true)}
 function remBot(){if(!S)return;const b=[...S.order].reverse().find(i=>S.players[i].bot);if(b)hostRemovePlayer(b)}
 $('bSolo').onclick=()=>startHost('local');
 $('bHost').onclick=()=>startHost('online',makeCode());
@@ -101,7 +101,7 @@ function renderLobby(){if(!V)return;const ps=V.players;const mine=ps.find(p=>p.i
   li.querySelector('.nm').textContent=p.name+(p.id===Net.myId?' (you)':'')+(p.bot?' · bot':'')+(p.id==='h'?' · host':'')+(p.mic?' 🎤':'');
   const tg=li.querySelector('.tag');if(p.char)tg.textContent=CH[p.char].name;else tg.remove();
   const pi=li.querySelector('.pill');pi.textContent=p.ready?'Ready':p.char?'Choosing':'Picking';if(p.ready)pi.classList.add('ok');pl.appendChild(li)}
- $('pcount').textContent=ps.length+'/5';$('botRow').style.display=Net.isHost?'block':'none';
+ $('pcount').textContent=ps.length+'/5';$('botRow').style.display=Net.isHost?'block':'none';$('bAddBot').parentNode.style.display=Net.kind==='local'?'':'none';
  const ri=$('roomInfo');
  if(V.kind==='local'){if(ri.dataset.code!=='local'){ri.dataset.code='local';ri.innerHTML='<h2>Solo game</h2><p style="color:var(--soft);margin:0">You and bot puppies. Bots take shortcuts; they only fill seats for testing.</p>'}}
  else{const link=location.origin+location.pathname+'#room-'+V.code+(V.kind==='tabs'?'-tabs':'');
