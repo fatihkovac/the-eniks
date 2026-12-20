@@ -17,6 +17,15 @@ $('levels').innerHTML=LEVELS.map((l,k)=>`<figure><img src="${A['level'+(k+1)]||'
 
 // ---- landscape: try to lock on the first tap, and block portrait play
 let lockTried=false;
+// ---- no accidental zoom on phones (iOS double-tap and pinch), and undo it if it happens
+(()=>{const nogo=e=>{if(e.target&&e.target.closest&&e.target.closest('input,textarea'))return;e.preventDefault()};
+ for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+ document.addEventListener('dblclick',nogo,{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+ let lastEnd=0;document.addEventListener('touchend',e=>{const t=performance.now();if(t-lastEnd<350&&screen==='game')nogo(e);lastEnd=t},{passive:false});
+ const vm=document.getElementById('vpm'),base=vm&&vm.content;
+ const unzoom=()=>{const vv=window.visualViewport;if(!vv||!vm||vv.scale<=1.01)return;vm.content=base.replace('maximum-scale=1','maximum-scale=1.01');setTimeout(()=>{vm.content=base;scrollTo(0,0)},60)};
+ if(window.visualViewport){visualViewport.addEventListener('resize',unzoom);setInterval(unzoom,800)}})();
 const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 function goFull(){try{const de=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement)return;const f=de.requestFullscreen||de.webkitRequestFullscreen;if(f){const p=f.call(de,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{})}catch(e){}},()=>{})}}catch(e){}scrollTo(0,1)}
