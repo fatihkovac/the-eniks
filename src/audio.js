@@ -4,7 +4,7 @@
 // ============================================================
 const SET={music:true,sound:true,voice:true};try{Object.assign(SET,JSON.parse(localStorage.getItem('enik_snd')||'{}'))}catch(e){}
 function saveSet(){try{localStorage.setItem('enik_snd',JSON.stringify(SET))}catch(e){}}
-let AC=null,mGain,sGain,muGain,amGain,NB=null,eatAud=null;
+let AC=null,mGain,sGain,muGain,amGain,NB=null;
 function ac(){
  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}
   mGain=AC.createGain();mGain.gain.value=.9;
@@ -12,8 +12,8 @@ function ac(){
   sGain=AC.createGain();muGain=AC.createGain();amGain=AC.createGain();sGain.connect(mGain);muGain.connect(mGain);amGain.connect(mGain);
   sGain.gain.value=SET.sound?1:0;amGain.gain.value=SET.sound?1:0;muGain.gain.value=SET.music?1:0;
   NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  if(A.eatSound){eatAud=new Audio(A.eatSound);eatAud.loop=true;eatAud.preload='auto';eatAud.volume=.9;
-   try{const pr=eatAud.play();if(pr&&pr.then)pr.then(()=>{if(!Snd._eat)eatAud.pause()},()=>{})}catch(e){}}
+  if(A.eatSound){try{const bin=atob(A.eatSound.split(',')[1]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   AC.decodeAudioData(u.buffer,b=>{Snd._eatBuf=b},()=>{})}catch(e){}}
   Snd._load();Snd._apply()}
  if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 function env(g,t,a,peak,dur){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dur)}
@@ -57,7 +57,7 @@ const MUS=[
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const Snd={_lv:null,_ph:null,_amb:[],_mt:null,_next:0,_step:0,_eat:false,_dig:null,_dripT:null,
  _apply(){if(!AC)return;const t=AC.currentTime;sGain.gain.setTargetAtTime(SET.sound?1:0,t,.05);amGain.gain.setTargetAtTime(SET.sound?1:0,t,.2);muGain.gain.setTargetAtTime(SET.music?1:0,t,.2);
-  if(eatAud){if(!SET.sound)eatAud.pause();else if(this._eat)eatAud.play().catch(()=>{})}},
+  if(!SET.sound)this._eatStop()},
  fx(n,v=1){if(!ac()||!SET.sound)return;try{FX[n]&&FX[n](v)}catch(e){}},
  _bufs:{bark:[],angry:[]},
  _load(){for(const k in A){const m=/^sfx_(bark|angry)\d+$/.exec(k);if(!m)continue;
@@ -73,8 +73,12 @@ const Snd={_lv:null,_ph:null,_amb:[],_mt:null,_next:0,_step:0,_eat:false,_dig:nu
    os.frequency.setValueAtTime(330*f,t+d);os.frequency.exponentialRampToValueAtTime(520*f,t+d+.03);os.frequency.exponentialRampToValueAtTime(190*f,t+d+.14);
    fl.type='bandpass';fl.frequency.value=850;fl.Q.value=1.4;env(g,t+d,.01,.5*v,.16);os.connect(fl);fl.connect(g);g.connect(sGain);os.start(t+d);os.stop(t+d+.2);
    noise(.08,{f:1400,v:.12*v,at:d})}},
- eating(on){on=!!on;if(on===this._eat)return;this._eat=on;if(!eatAud)return;
-  if(on){if(SET.sound){if(this._eatOff&&performance.now()-this._eatOff>3000)eatAud.currentTime=0;eatAud.play().catch(()=>{})}}else{eatAud.pause();this._eatOff=performance.now()}},
+ // KOVAC's YAL eating sound: plays ONLY while this player holds EAT at the bowl (WebAudio, never primed or autoplayed)
+ eating(on){on=!!on;if(on===this._eat)return;this._eat=on;if(!on){this._eatStop();return}
+  if(!AC||!SET.sound||!this._eatBuf)return;const off=(this._eatOff&&performance.now()-this._eatT<3000)?this._eatPos||0:0;
+  const s=AC.createBufferSource();s.buffer=this._eatBuf;s.loop=true;const g=AC.createGain();g.gain.value=.9;s.connect(g);g.connect(mGain);s.start(0,off%this._eatBuf.duration);
+  this._eatSrc=s;this._eatStart=AC.currentTime-off;this._eatOff=0},
+ _eatStop(){if(this._eatSrc){try{this._eatSrc.stop()}catch(e){}this._eatPos=AC.currentTime-this._eatStart;this._eatT=performance.now();this._eatOff=1;this._eatSrc=null}},
  dig(on){if(!AC){return}if(on&&!this._dig&&SET.sound){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=1800;fl.Q.value=.8;
    const g=AC.createGain();g.gain.value=0;const lfo=AC.createOscillator(),lg=AC.createGain();lfo.type='square';lfo.frequency.value=6.5;lg.gain.value=.12;lfo.connect(lg);lg.connect(g.gain);
    s.connect(fl);fl.connect(g);g.connect(sGain);s.start();lfo.start();this._dig={s,lfo}}
@@ -103,7 +107,7 @@ const Snd={_lv:null,_ph:null,_amb:[],_mt:null,_next:0,_step:0,_eat:false,_dig:nu
     if(Math.random()<(st%2?.25:.55)){const pool=ch.concat(ch.map(n=>n+12),[ch[0]+2,ch[0]+9]);const n=pool[Math.random()*pool.length|0];tone(hz(r+24+n),e8*(Math.random()<.3?2.5:1.2),{type:'triangle',v:.045,at:t,out:muGain,lp:3000})}
     if(bright&&st%2===0)noise(.05,{ft:'highpass',f:7000,v:.025,at:t,out:muGain});
     this._next+=e8;this._step++}},120)},
- stopAll(){this.eating(false);this.dig(false);this._lv=null;if(AC)this._stopAmb();clearInterval(this._mt);this._mt=null}
+ stopAll(){this._eat=false;this._eatStop();this.dig(false);this._lv=null;if(AC)this._stopAmb();clearInterval(this._mt);this._mt=null}
 };
 
 // ============================================================
@@ -148,3 +152,5 @@ $('sMic').onclick=()=>Voice.toggleMic();
 $('sVoice').onclick=()=>{Voice.setHear(!SET.voice);sysRender();toast(SET.voice?'You can hear your pack':'Pack voices muted')};
 addEventListener('pointerdown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume()},{capture:true});
 addEventListener('keydown',()=>{const was=!!AC;ac();if(!was&&AC)Snd._resume()},{capture:true});
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Snd._eat=false;Snd._eatStop()}});

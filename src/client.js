@@ -42,7 +42,7 @@ $('timerT').onchange=e=>Net.send({t:'timer',v:e.target.checked});
 function leave(){try{if(!Net.isHost)Net.send({t:'bye'})}catch(e){}Voice.stop();Snd.stopAll();Net.close();Net.peer=null;S=null;V=null;screen='start';show('sStart');ovOff();checkRotate();if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function enterLobby(){screen='lobby';renderLobby.k='';show('sLobby');renderLobby();Voice.hook()}
 
-function clientMsg(m){if(!m)return;Snd.level(m.t==='state'&&m.phase!=='lobby'?m.lv:-1,m.phase);
+function clientMsg(m){if(!m)return;if(m.t==='state'&&m.phase!=='ready')Snd.eating(false);Snd.level(m.t==='state'&&m.phase!=='lobby'?m.lv:-1,m.phase);
  if(m.t==='deny'){if(m.to===Net.myId){leave();$('startErr').textContent=m.why}return}
  if(m.t==='hostgone'){if(!Net.isHost){leave();$('startErr').textContent='The host closed the room.'}return}
  if(m.t!=='state')return;
@@ -243,7 +243,7 @@ function gameFrame(dt){const Lw=prepLevel(V.lv);const mine=V.players.find(p=>p.i
  if(Lw.icicles.length&&V.icicles&&!down)for(const c of V.icicles){const sp=Lw.icicles[c.k];const age=clock-c.t0;if(age>1.2&&age<1.6&&!lastIceHit[c.t0]){if(Math.abs(me.x-sp.x)<40&&Math.abs(me.y-sp.f)<70){lastIceHit[c.t0]=1;me.stun=1.3;toast('Bonk! An icicle hit you')}}}
  const pushing=mainHeld&&(M.m==='push')&&!down;
  const reviving=mainHeld&&M.m==='revive'?M.who:null;const digging=mainHeld&&M.m==='dig'?M.dg:null,crating=mainHeld&&M.m==='crate'?M.cr:null,eating=mainHeld&&M.m==='eat';
- Snd.eating(eating&&V.phase==='ready');Snd.dig(!!digging);
+ Snd.eating(eating&&V.phase==='ready'&&screen==='game');Snd.dig(!!digging);
  if(mainHeld&&M.m==='weak')weakT=Math.max(weakT,.3),shake=Math.max(shake,.12);
  posT-=dt;if(posT<=0&&mine&&!down){posT=0.05;Net.send({t:'pos',x:Math.round(me.x),y:Math.round(me.y),f:me.face,a:me.anim,p:!!pushing,s:me.stun>0,rv:reviving,dg:digging,cr:crating,e:eating})}
  // main button
@@ -408,4 +408,4 @@ function clamp(v,a,b){return v<a?a:v>b?b:v}
 function fromHash(){const m=/^#room-([A-Z0-9]{3,6})(-tabs)?$/i.exec(location.hash);if(!m)return;const code=m[1].toUpperCase();
  if(m[2]){$('tabCode').value=code}else{$('joinCode').value=code;$('startErr').textContent='You were invited to room '+code+'. Type your name and press Join.';try{$('nick').focus()}catch(e){}}}
 fromHash();addEventListener('hashchange',fromHash);
-window.THE_ENIKS.debug={get state(){return S},get view(){return V},me,Net,addBot,hostStartGame,toLobby,prepLevel,hostSetupLevel,mainMode,setLevel(n){S.lv=n;hostSetupLevel()},snd(){return {bufs:[Snd._bufs.bark.length,Snd._bufs.angry.length],ac:AC&&AC.state,eat:Snd._eat,eatPlaying:eatAud&&!eatAud.paused,lv:Snd._lv,mus:!!Snd._mt,amb:Snd._amb.length}}};
+window.THE_ENIKS.debug={get state(){return S},get view(){return V},me,Net,addBot,hostStartGame,toLobby,prepLevel,hostSetupLevel,mainMode,setLevel(n){S.lv=n;hostSetupLevel()},snd(){return {bufs:[Snd._bufs.bark.length,Snd._bufs.angry.length],ac:AC&&AC.state,eat:Snd._eat,eatPlaying:!!Snd._eatSrc,lv:Snd._lv,mus:!!Snd._mt,amb:Snd._amb.length}}};
