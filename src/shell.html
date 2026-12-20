@@ -189,7 +189,7 @@ body.ingame #sysbar button{min-height:30px;min-width:30px;padding:0 6px;border-r
    <div class="row" style="margin-top:6px"><input id="nick" maxlength="14" placeholder="e.g. Kovac" autocomplete="off"></div>
    <div class="modes">
     <div class="mode panel"><h2>Play online</h2><p>Everyone who opens this link joins the same pack. Just pick a puppy and press Ready.</p>
-     <div class="row"><button id="bPlay" class="red">Play</button></div></div>
+     <div class="row"><button id="bPlay" class="red">Play</button></div><p class="err" id="playMsg" style="color:var(--ink,#3a2a1a)"></p><details id="netDet" style="display:none;font-size:12px"><summary>Connection details</summary><pre id="netLog" style="white-space:pre-wrap;max-height:160px;overflow:auto;margin:4px 0 0"></pre></details></div>
     <div class="mode panel"><h2>Practice solo</h2><p>Try the levels alone with bot puppies. Online rooms are real players only.</p><div class="row"><button id="bSolo" class="green">Play solo</button></div></div>
     <div class="mode panel"><h2>Test in tabs</h2><p>Open this page in several tabs of one browser and use the same code. No internet room needed.</p>
      <div class="row"><input id="tabCode" maxlength="6" placeholder="Code, e.g. TEST" autocomplete="off" style="text-transform:uppercase"><button id="bTabs" class="alt">Open</button></div></div>

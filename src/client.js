@@ -39,7 +39,7 @@ addEventListener('resize',checkRotate);addEventListener('orientationchange',chec
 for(const id of['bSolo','bPlay','bTabs','bReady'])$(id).addEventListener('click',()=>{goFull();if(coarse.matches)tryLandscape()});
 $('sLobby').addEventListener('pointerdown',()=>{if(coarse.matches)tryLandscape()});
 
-function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{const sh=Net.shared&&!Net.isHost;leave();$('startErr').textContent=m;if(sh){$('startErr').textContent='The host left. Rejoining the pack…';setTimeout(()=>{if(screen==='start')playShared(0)},400+Math.random()*1200)}}}
+function wire(){Net.onHost=hostMsg;Net.onClient=clientMsg;Net.onLeave=id=>S&&hostRemovePlayer(id);Net.onFail=m=>{const sh=Net.shared&&!Net.isHost;leave();$('startErr').textContent=m;if(sh){$('startErr').textContent='';playMsg('The host left. Rejoining the pack…');setTimeout(()=>{if(screen==='start')playShared(0)},400+Math.random()*1200)}}}
 async function startHost(kind,code){wire();S=newHostState();const n=getNick();
  try{if(kind==='local')await tLocal();else if(kind==='tabs')await tTabs(code,true);else await tOnline(code,true)}catch(e){S=null;Net.close();$('startErr').textContent=String(e);return}
  hostAddPlayer('h',n);if(kind==='local'){addBot();addBot()}enterLobby();hostPush(true)}
@@ -50,19 +50,25 @@ function addBot(){if(Net.kind!=='local')return;if(!S||S.order.length>=5||S.phase
 function remBot(){if(!S)return;const b=[...S.order].reverse().find(i=>S.players[i].bot);if(b)hostRemovePlayer(b)}
 $('bSolo').onclick=()=>startHost('local');
 // One shared room for everyone: join it if it is open, otherwise become it.
-const SHARED='PACK';let sharedBusy=false;
-async function playShared(n){if(sharedBusy&&n===0)return;sharedBusy=true;const msg=t=>$('startErr').textContent=t;
- const again=(t,ms)=>{msg(t);setTimeout(()=>{if(screen==='start')playShared(n+1);else sharedBusy=false},ms)};
- if(n>8){sharedBusy=false;msg('Could not reach the pack. Check your internet and press Play again.');return}
- msg(n?'Finding the pack… ('+(n+1)+')':'Finding the pack…');wire();S=null;
- try{await tOnline(SHARED,false,{shared:1,max:2});Net.shared=true;sharedBusy=false;msg('');Net.send({t:'hello',name:getNick()});enterLobby();return}
- catch(e){Net.close();e=String(e);
+const SHARED='PACK';let sharedBusy=false,sharedGen=0,sharedWd=null;
+function playMsg(t,bad){const el=$('playMsg');el.textContent=t;el.style.color=bad?'var(--red)':'';$('startErr').textContent='';if(bad)$('netDet').style.display=''}
+function playBtn(busy){const b=$('bPlay');b.disabled=busy;b.textContent=busy?'Connecting…':'Play'}
+function sharedDone(){sharedBusy=false;clearTimeout(sharedWd);playBtn(false)}
+async function playShared(n){if(sharedBusy&&n===0)return;const g=n===0?++sharedGen:sharedGen;sharedBusy=true;playBtn(true);
+ if(n===0){clearTimeout(sharedWd);sharedWd=setTimeout(()=>{if(g!==sharedGen||screen!=='start')return;sharedGen++;try{Net.close()}catch(e){}sharedDone();
+  playMsg('The online server did not answer in time. Press Play to try again. If it keeps happening, send a screenshot of "Connection details".',true)},30000)}
+ const stale=()=>g!==sharedGen;
+ const again=(t,ms)=>{playMsg(t);setTimeout(()=>{if(stale())return;if(screen==='start')playShared(n+1);else sharedDone()},ms)};
+ if(n>8){sharedDone();playMsg('Could not reach the pack. Check your internet and press Play again.',true);return}
+ playMsg(n?'Finding the pack… ('+(n+1)+')':'Finding the pack…');wire();S=null;
+ try{await tOnline(SHARED,false,{shared:1,max:2});if(stale()){Net.close();return}Net.shared=true;sharedDone();playMsg('');Net.send({t:'hello',name:getNick()});enterLobby();return}
+ catch(e){if(stale())return;Net.close();e=String(e);
   if(e==='BUSY')return again('The pack room is waking up, one moment…',2500);
-  if(e!=='NOROOM'){sharedBusy=false;msg(e);return}}
+  if(e!=='NOROOM'){sharedDone();playMsg(e,true);return}}
  // nobody is there yet: this player opens the room
- wire();S=null;
- try{await tOnline(SHARED,true,{shared:1});S=newHostState();Net.shared=true;sharedBusy=false;msg('');hostAddPlayer('h',getNick());enterLobby();hostPush(true)}
- catch(e){S=null;Net.close();e=String(e);if(e==='INUSE')return again('Finding the pack…',500+Math.random()*1000);sharedBusy=false;msg(e)}}
+ playMsg('Opening the pack room…');wire();S=null;
+ try{await tOnline(SHARED,true,{shared:1});if(stale()){Net.close();return}S=newHostState();Net.shared=true;sharedDone();playMsg('');hostAddPlayer('h',getNick());enterLobby();hostPush(true)}
+ catch(e){if(stale())return;S=null;Net.close();e=String(e);if(e==='INUSE')return again('Finding the pack…',500+Math.random()*1000);sharedDone();playMsg(e,true)}}
 $('bPlay').onclick=()=>playShared(0);
 $('bTabs').onclick=async()=>{const c=($('tabCode').value.trim()||'TEST').toUpperCase();wire();try{await tTabs(c,false);Net.close();startJoin('tabs',c)}catch(e){Net.close();startHost('tabs',c)}};
 $('bAddBot').onclick=addBot;$('bRemBot').onclick=remBot;$('bLeave').onclick=()=>leave();

@@ -42,7 +42,7 @@ const ICE={iceServers:[
  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443'],username:'openrelayproject',credential:'openrelayproject'}
 ].concat(window.EXTRA_ICE||[]),sdpSemantics:'unified-plan'};
 const PEEROPT=Object.assign({debug:1,config:ICE,pingInterval:4000},window.PEER_SERVER||{});
-const netLog=[];function nlog(m){netLog.push(new Date().toISOString().slice(11,19)+' '+m);if(netLog.length>30)netLog.shift();try{console.log('[net]',m)}catch(e){}}
+const netLog=[];function nlog(m){netLog.push(new Date().toISOString().slice(11,19)+' '+m);if(netLog.length>30)netLog.shift();try{const el=document.getElementById('netLog');if(el)el.textContent=netLog.join('\n')}catch(e){}try{console.log('[net]',m)}catch(e){}}
 Net.log=netLog;
 function tOnline(code,host,opt){opt=opt||{};return loadPeer().catch(()=>{throw 'The online room code could not load. Check your internet and reload the page.'}).then(()=>new Promise((res,rej)=>{
  Net.kind='online';Net.code=code;Net.isHost=host;let done=false,closed=false;const conns={};const hid='theeniks-'+code.toLowerCase();
